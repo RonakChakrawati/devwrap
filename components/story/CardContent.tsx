@@ -35,6 +35,84 @@ function MetaRow({ children }: { children: ReactNode }) {
  * never an interpolated number.
  */
 export function CardContent({ spec, view, active }: CardContentProps) {
+  if (spec.kind === 'first-commit') {
+    const day = view.stats.firstActiveDay;
+    if (day) {
+      const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+      const [y, m, d] = day.split('-');
+      const label = `${MONTHS[Number(m) - 1] ?? ''} ${d ?? ''}`;
+      void y;
+      return (
+        <div>
+          <AccentRule />
+          <div className="card-reveal" style={{ fontFamily: 'var(--font-geist), sans-serif', fontWeight: 900, letterSpacing: '-0.06em', lineHeight: 0.82, fontSize: 'clamp(72px, 22vw, 200px)' }}>
+            {label}
+          </div>
+          <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">Your first contribution of the year.</p>
+          <MetaRow><span>{formatCount(view.stats.activeDays)} active days in {view.year}</span></MetaRow>
+        </div>
+      );
+    }
+  }
+
+  if (spec.kind === 'archetype') {
+    return (
+      <div>
+        <AccentRule />
+        <h2 className="card-reveal text-[clamp(48px,13vw,104px)] font-black leading-[0.88] tracking-[-0.04em]">{view.archetype.title}</h2>
+        <p className="card-reveal card-reveal-2 mt-5 max-w-[30ch] text-[17px] leading-[1.35]" style={{ color: 'var(--card-dim)' }}>{view.archetype.line}</p>
+        <MetaRow><span>One status, picked by a fixed rule table</span></MetaRow>
+      </div>
+    );
+  }
+
+  if (spec.kind === 'streak') {
+    return (
+      <div>
+        <AccentRule />
+        <CardNumber value={view.stats.longestStreak} active={active} />
+        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">{formatCount(view.stats.longestStreak)} days in a row without breaking the chain.</p>
+        <MetaRow><span>of {formatCount(view.stats.activeDays)} active days</span></MetaRow>
+      </div>
+    );
+  }
+
+  if (spec.kind === 'repos') {
+    const top = view.stats.topRepos[0];
+    if (top) {
+      const others = view.stats.topRepos.slice(1);
+      return (
+        <div>
+          <AccentRule />
+          <CardNumber value={top.value} active={active} />
+          <p className="card-reveal card-reveal-2 mt-5 break-words font-mono-ui text-[15px] uppercase tracking-[0.08em]">{top.label}</p>
+          <MetaRow>
+            {others.length > 0
+              ? others.map((repo) => <span key={repo.label}>{repo.label} · {formatCount(repo.value)}</span>)
+              : <span>Only repo with commits</span>}
+          </MetaRow>
+        </div>
+      );
+    }
+  }
+
+  if (spec.kind === 'languages') {
+    const top = view.stats.topLanguages[0];
+    if (top) {
+      return (
+        <div>
+          <AccentRule />
+          <CardNumber value={top.value} active={active} />
+          <p className="card-reveal card-reveal-2 mt-5 max-w-[32ch] text-[17px] leading-[1.35]">{top.label} leads.</p>
+          <MetaRow>
+            {view.stats.topLanguages.slice(1).map((language) => <span key={language.label}>{language.label} · {formatCount(language.value)}</span>)}
+            <span>Counts by repo primary language</span>
+          </MetaRow>
+        </div>
+      );
+    }
+  }
+
   if (spec.kind === 'contributions') {
     return (
       <div>
