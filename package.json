@@ -9,7 +9,8 @@
     "spike:github": "tsx spike/github.ts",
     "spike:leetcode": "tsx spike/leetcode.ts",
     "typecheck": "tsc --noEmit",
-    "check:data": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/check-data.ts"
+    "check:data": "node --conditions=react-server --env-file-if-exists=.env.local --import tsx scripts/check-data.ts",
+    "check:ui": "node --import tsx scripts/check-ui.ts"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
