@@ -36,6 +36,8 @@ export interface PlatformWrap {
   platform: Platform;
   handle: string;
   year: number;
+  displayName: string | null;
+  avatarUrl: string | null;
   metricCoverage: Record<string, Coverage>;
   // GitHub's contributionYears field is an unreliable availability hint.
   contributionYearsHint?: number[];
@@ -56,7 +58,7 @@ export interface PlatformWrap {
     languages?: TopItem[];
     topics?: TopItem[];
   };
-  archetype: { id: string; title: string; line: string };
+  archetype?: { id: string; title: string; line: string };
   warnings: string[];
 }
 
