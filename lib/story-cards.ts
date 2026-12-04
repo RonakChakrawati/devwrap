@@ -40,7 +40,7 @@ export function buildCards(wrap: PlatformWrap, stats: StoryStats): CardSpec[] {
   const beyondTotal = stats.beyondCommits.reduce((sum, item) => sum + item.value, 0);
 
   const candidates: Candidate[] = [
-    { kind: 'first-commit', label: 'First commit', include: stats.firstActiveDay !== null },
+    { kind: 'first-commit', label: 'First activity', include: stats.firstActiveDay !== null },
     { kind: 'archetype', label: 'Dev status', include: stats.activeDays > 0 },
     { kind: 'contributions', label: 'Total contributions', include: total > 0 },
     { kind: 'rhythm', label: 'Your rhythm', include: total > 0 },

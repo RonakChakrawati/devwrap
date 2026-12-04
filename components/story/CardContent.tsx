@@ -30,9 +30,7 @@ function MetaRow({ children }: { children: ReactNode }) {
 }
 
 /**
- * Only the contributions card is wired. Every other kind renders a placeholder
- * with the correct label and no figure at all — an em-dash, never a zero and
- * never an interpolated number.
+ * Eight of the ten cards are wired. `share` renders the placeholder.
  */
 export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'first-commit') {
@@ -111,6 +109,65 @@ export function CardContent({ spec, view, active }: CardContentProps) {
         </div>
       );
     }
+  }
+
+  if (spec.kind === 'beyond') {
+    return (
+      <div>
+        <AccentRule />
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7">
+          {view.stats.beyondCommits.map((item) => (
+            <div className="card-reveal" key={item.label}>
+              <div style={{ fontFamily: 'var(--font-geist), sans-serif', fontWeight: 900, letterSpacing: '-0.04em', lineHeight: 0.9, fontSize: 'clamp(40px, 12vw, 72px)' }}>
+                {formatCount(item.value)}
+              </div>
+              <div className="font-mono-ui mt-2 text-[10px] uppercase tracking-[0.18em]" style={{ color: 'var(--card-dim)' }}>{item.label}</div>
+            </div>
+          ))}
+        </div>
+        <MetaRow><span>Four counters GitHub reports directly</span></MetaRow>
+      </div>
+    );
+  }
+
+  if (spec.kind === 'rhythm') {
+    const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    let busiest = 0;
+    view.stats.weekdayTotals.forEach((value, index) => {
+      if (value > (view.stats.weekdayTotals[busiest] ?? 0)) busiest = index;
+    });
+    return (
+      <div>
+        <AccentRule />
+        <CardNumber value={view.stats.weekdayTotals[busiest] ?? 0} active={active} />
+        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">{days[busiest] ?? ''} is your busiest day.</p>
+        <MetaRow>
+          {view.stats.weekdayTotals.map((value, index) => (
+            <span key={index}>{['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][index] ?? ''} + {formatCount(value)}</span>
+          ))}
+          <span>First weekday wins a tie</span>
+        </MetaRow>
+      </div>
+    );
+  }
+
+  if (spec.kind === 'week') {
+    const week = view.stats.weekdayTotals;
+    const weekendTotal = (week[0] ?? 0) + (week[6] ?? 0);
+    const weekdayTotal = week.reduce((sum, value) => sum + value, 0) - weekendTotal;
+    const percent = Math.round(view.stats.weekendShare * 100);
+    return (
+      <div>
+        <AccentRule />
+        <span className="block whitespace-nowrap" style={{ fontFamily: 'var(--font-geist), sans-serif', fontSize: 'clamp(72px, 22vw, 200px)', fontWeight: 900, letterSpacing: '-0.06em', lineHeight: 0.82 }} aria-hidden="true">{percent}%</span>
+        <span className="sr-only">{percent} percent</span>
+        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">of your contributions landed on a Saturday or Sunday.</p>
+        <MetaRow>
+          <span>{formatCount(weekendTotal)} weekend · {formatCount(weekdayTotal)} weekday</span>
+          <span>Derived from the daily calendar</span>
+        </MetaRow>
+      </div>
+    );
   }
 
   if (spec.kind === 'contributions') {
