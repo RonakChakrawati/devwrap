@@ -6,6 +6,9 @@ const geist = Geist({ subsets: ['latin'], weight: ['400', '700', '900'], variabl
 const geistMono = Geist_Mono({ subsets: ['latin'], weight: ['400'], variable: '--font-geist-mono', display: 'swap' });
 
 export const metadata: Metadata = {
+  // Absolute URLs are required by og:image. Set NEXT_PUBLIC_SITE_URL in production;
+  // localhost only exists so previews and `pnpm build` do not crash.
+  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? 'http://localhost:3000'),
   title: 'DEVWRAP — Developer year in review',
   description: 'A precise, personal year in code.',
 };

@@ -143,6 +143,37 @@ Dev-mode cache: `cache_miss` on every request because HMR re-evaluates modules a
 The calendar buckets by commit author date, so years before GitHub itself hold activity: `torvalds` 2007 returns 8 contributions and is a gate fixture. The original 2008 floor hid it. The floor is now 2005, below which git did not exist.
 
 
+## Phase 1 verification (share surface)
+
+The share image is a real route, not a screenshot: `GET /api/share/github/{handle}?year={year}` returns an `ImageResponse` at 1080 × 1350. Measured with `next start` on the production build.
+
+| Request | HTTP | Result |
+|---|---|---|
+| `kentcdodds` 2025 | 200 | `image/png`, 112,900 bytes, 1080 × 1350, RGBA |
+| `torvalds` 2007 | 200 | `image/png`, 137,850 bytes (9-card layout, accent 4) |
+| `nosuchuserzzzdevwrap` 2025 | 404 | JSON error envelope |
+| `kentcdodds` 2005 | 422 | `INSUFFICIENT_DATA`, nothing drawn |
+| no `year` / `year=ab` / `year=1999` | 400 | `BAD_REQUEST` with public copy |
+
+Headers: `cache-control: public, max-age=0, s-maxage=86400, stale-while-revalidate=604800` and `content-disposition: inline; filename="devwrap-{handle}-{year}.png"`. `inline` keeps the same URL valid as an `og:image`; the story's link still downloads through its `download` attribute.
+
+Story metadata for `kentcdodds` 2025: title `Kent C. Dodds · 2025 in code — DEVWRAP`, `og:description` `5,047 contributions, The Closer. Read straight from GitHub, never invented.`, `og:image` `…/api/share/github/kentcdodds?year=2025` 1080 × 1350. `generateMetadata` and the page share one React `cache`d fetch: the server log shows exactly one cache lookup per page render.
+
+### Satori constraints found the hard way
+
+- No CSS custom properties. `lib/theme.ts` is the single file allowed colour literals; Satori needs hex.
+- The default font is the only one available (Satori wants TTF/OTF), so the share image is regular weight. Font parity is deferred.
+- A JSX child that is a **number** counts as multiple children: `{view.year}` throws `Expected <div> to have explicit "display: flex"`, `{`${view.year}`}` renders.
+- Adjacent text children (`@{handle}`, `{total} contributions`) throw the same error; use one template literal.
+- `svg` + `path` render, so the share image reuses the card's deterministic contour path.
+
+### Stacking fix
+
+`Card`'s content wrapper no longer creates a stacking context, so the share link sets `relative z-20` and clears Story's fixed tap zones at `z-10`. Verified via CDP: `elementFromPoint` at the link's centre returns the anchor, while a tap on the right zone of card 0 still advances to card 1.
+
+Share card at 390 × 844: `2025` glyph, line "That is the year. Take it with you.", meta `KENT C. DODDS · @KENTCDODDS` / `5,047 CONTRIBUTIONS` / `THE CLOSER`, link `146 × 35` at `y = 754` inside the viewport. 21/21 browser checks passed, including the landing-page form round trip and reduced motion disabling snap.
+
+
 ## Known future issue
 
 `create-next-app` rewrites `tsconfig.json`. During Phase 1 scaffolding, re-apply `moduleDetection`, `noUncheckedIndexedAccess`, `types: ["node"]`, and the `include` list after scaffolding, then add `baseUrl` and `paths` for `@/*`. Confirm `tsc` still exits 0 afterward.

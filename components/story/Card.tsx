@@ -51,7 +51,10 @@ export function Card({ spec, index, year, active, children }: CardProps) {
         />
       </svg>
 
-      <div className="relative z-[1] mx-auto flex h-full w-full max-w-[1100px] flex-col justify-between">
+      {/* No z-index here on purpose: the share link raises itself to z-20 to sit
+          above Story's fixed tap zones, which only works while no ancestor opens
+          an earlier stacking context. */}
+      <div className="relative mx-auto flex h-full w-full max-w-[1100px] flex-col justify-between">
         <header className="card-reveal flex items-baseline justify-between gap-4">
           <span
             className="font-mono-ui text-[11px] uppercase tracking-[0.24em]"

@@ -1,6 +1,9 @@
+import { cache } from 'react';
+import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { ErrorCard } from '@/components/story/ErrorCard';
 import { Story } from '@/components/story/Story';
+import { formatCount } from '@/lib/format';
 import { fetchGitHubWrap } from '@/lib/providers/github';
 import { WrapError } from '@/lib/providers/types';
 import { buildStoryView } from '@/lib/story-cards';
@@ -17,26 +20,74 @@ interface PageProps {
 
 export const dynamic = 'force-dynamic';
 
-export default async function GitHubWrapPage({ params }: PageProps) {
+/**
+ * One fetch per request. `generateMetadata` and the page both need the wrap, so
+ * React's `cache` holds the promise between them instead of hitting GitHub twice.
+ */
+const loadView = cache(async (login: string, year: number) =>
+  buildStoryView(await fetchGitHubWrap(login, year)),
+);
+
+async function readTarget(params: PageProps['params']) {
   const { year: rawYear, handle } = await params;
   const year = Number(rawYear);
-  const currentYear = new Date().getUTCFullYear();
 
-  if (!YEAR_PATTERN.test(rawYear) || !HANDLE_PATTERN.test(handle)) notFound();
-  if (!Number.isInteger(year) || year < MIN_YEAR || year > currentYear) notFound();
+  if (!YEAR_PATTERN.test(rawYear) || !HANDLE_PATTERN.test(handle)) return null;
+  if (!Number.isInteger(year) || year < MIN_YEAR || year > new Date().getUTCFullYear()) return null;
 
   // GitHub logins are case-insensitive; lowercasing keeps the cache key stable
   // and cannot change which account is read.
-  const login = handle.toLowerCase();
+  return { login: handle.toLowerCase(), year };
+}
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const target = await readTarget(params);
+  if (!target) return { title: 'Not found — DEVWRAP', robots: { index: false } };
 
   try {
-    const wrap = await fetchGitHubWrap(login, year);
-    return <Story view={buildStoryView(wrap)} />;
+    const view = await loadView(target.login, target.year);
+    const name = view.displayName ?? `@${view.handle}`;
+    const title = `${name} · ${view.year} in code — DEVWRAP`;
+    const description = `${formatCount(view.total)} contributions, ${view.archetype.title}. Read straight from GitHub, never invented.`;
+    const image = `/api/share/github/${view.handle}?year=${view.year}`;
+
+    return {
+      title,
+      description,
+      openGraph: {
+        title,
+        description,
+        type: 'website',
+        url: `/w/${view.year}/github/${view.handle}`,
+        images: [{ url: image, width: 1080, height: 1350, alt: `${name}, ${view.year} in code` }],
+      },
+      twitter: { card: 'summary_large_image', title, description, images: [image] },
+    };
+  } catch (error) {
+    if (error instanceof WrapError) {
+      // The page renders the error card; the preview should not promise numbers.
+      return {
+        title: `@${target.login} · ${target.year} — DEVWRAP`,
+        description: 'This year could not be read from GitHub.',
+        robots: { index: false },
+      };
+    }
+    throw error;
+  }
+}
+
+export default async function GitHubWrapPage({ params }: PageProps) {
+  const target = await readTarget(params);
+  if (!target) notFound();
+
+  try {
+    const view = await loadView(target.login, target.year);
+    return <Story view={view} />;
   } catch (error) {
     if (error instanceof WrapError) {
       // A missing account is a 404 for real, not a 200 with error styling.
       if (error.code === 'NOT_FOUND') notFound();
-      return <ErrorCard code={error.code} handle={login} year={year} />;
+      return <ErrorCard code={error.code} handle={target.login} year={target.year} />;
     }
     throw error;
   }

@@ -20,6 +20,8 @@ export interface CardSpec {
   label: string;
   /** A CSS custom-property reference, e.g. `var(--accent-3)`. Never a literal colour. */
   accent: string;
+  /** 0–4, the accent position. The share image maps it to hex; the DOM maps it to `accent`. */
+  accentIndex: number;
   invert: boolean;
   /** Precomputed so the server, the client and the share image agree byte for byte. */
   contour: string;
@@ -58,6 +60,7 @@ export function buildCards(wrap: PlatformWrap, stats: StoryStats): CardSpec[] {
       kind: candidate.kind,
       label: candidate.label,
       // Accent and inversion are assigned after drops, so the rhythm stays continuous.
+      accentIndex: index % 5,
       accent: `var(--accent-${(index % 5) + 1})`,
       invert: index % 4 === 3,
       contour: contourPath(wrap.handle, wrap.year, index),

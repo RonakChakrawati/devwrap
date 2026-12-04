@@ -30,7 +30,9 @@ function MetaRow({ children }: { children: ReactNode }) {
 }
 
 /**
- * Nine of the ten cards are wired. `share` renders the placeholder.
+ * Every card renders from derived data. The final branch is a defensive
+ * fallback: if a card ever reaches here with an unknown kind, it shows a dash
+ * and no figure rather than a zero.
  */
 export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'first-commit') {
@@ -188,6 +190,43 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             </span>
           ) : null}
         </MetaRow>
+      </div>
+    );
+  }
+
+  if (spec.kind === 'share') {
+    return (
+      <div>
+        <AccentRule />
+        <div
+          className="card-reveal"
+          style={{
+            fontFamily: 'var(--font-geist), sans-serif',
+            fontSize: 'clamp(96px, 30vw, 240px)',
+            fontWeight: 900,
+            letterSpacing: '-0.06em',
+            lineHeight: 0.82,
+          }}
+        >
+          {view.year}
+        </div>
+        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+          That is the year. Take it with you.
+        </p>
+        <MetaRow>
+          <span>{view.displayName ? `${view.displayName} · @${view.handle}` : `@${view.handle}`}</span>
+          <span>{formatCount(view.total)} contributions</span>
+          <span>{view.archetype.title}</span>
+        </MetaRow>
+        {/* `relative z-20` clears Story's fixed tap zones at z-10, so the one
+            interactive element on the story is actually clickable. */}
+        <a
+          href={`/api/share/github/${view.handle}?year=${view.year}`}
+          download={`devwrap-${view.handle}-${view.year}.png`}
+          className="font-mono-ui relative z-20 mt-8 inline-block border border-current px-4 py-2 text-[11px] uppercase tracking-[0.18em]"
+        >
+          Save the card
+        </a>
       </div>
     );
   }
