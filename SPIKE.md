@@ -116,7 +116,32 @@ Independent of the app, computed from raw API responses:
 
 ### Gate
 
-`pnpm check:data` runs 81 assertions across the three fixtures, the three error paths, the coverage-key invariant, and the contour determinism check. Exit 0 is required before any UI work.
+`pnpm check:data` runs 84 assertions across the three fixtures, the three error paths, the coverage-key invariant, the contour determinism check, and locale-independent number formatting. Exit 0 is required before any UI work.
+
+## Phase 1 verification (story shell)
+
+Measured at 390 × 844 with mobile device metrics over the Chrome DevTools Protocol, driving the real page with `next dev`.
+
+| URL | HTTP | Cards | Notes |
+|---|---|---|---|
+| `/w/2025/github/kentcdodds` | 200 | 10 | numeral `5,047`, 85.8px, glyph 223px wide |
+| `/w/2007/github/torvalds` | 200 | 9 | numeral `8`; `beyond` card dropped because all four counters are 0 |
+| `/w/2006/github/torvalds` | 200 | — | `INSUFFICIENT_DATA` card, "Nothing recorded" |
+| `/w/2025/github/nosuchuserzzzdevwrap` | 404 | — | styled `not-found.tsx` |
+| `/w/1999/github/torvalds` | 404 | — | year floor is 2005 |
+
+Layout invariants at 390px: `document.scrollWidth === innerWidth` (no horizontal scroll), glyph never exceeds the 24px content inset, the label and the year never overlap, content bottom sits at 788px (56px clear of the viewport edge), and one card fills exactly `100dvh`. Accent cycling after drops gave each of `--accent-1..5` exactly 4 uses across 10 cards; indices 3 and 7 inverted.
+
+Count-up: measured mid-flight at `5,039` 900ms after activation, settling at `5,047` — the animation runs and lands on the true value. With `--force-prefers-reduced-motion`, `scroll-snap-type` is `none` and the numeral reads `5,047` 250ms after activation, i.e. no count-up.
+
+API route statuses: `200` success, `422` `INSUFFICIENT_DATA`, `400` for a missing year, a malformed year and a malformed handle, `404` unknown login.
+
+Dev-mode cache: `cache_miss` on every request because HMR re-evaluates modules and the in-memory Map is per module instance. That is a dev artifact; the gate proves `cache_hit` with zero upstream calls in a single process.
+
+### Year floor
+
+The calendar buckets by commit author date, so years before GitHub itself hold activity: `torvalds` 2007 returns 8 contributions and is a gate fixture. The original 2008 floor hid it. The floor is now 2005, below which git did not exist.
+
 
 ## Known future issue
 

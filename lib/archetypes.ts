@@ -1,3 +1,4 @@
+import { formatCount as count } from '@/lib/format';
 import type { PlatformWrap } from '@/lib/providers/types';
 import type { StoryStats } from '@/lib/story';
 
@@ -6,11 +7,6 @@ export interface Archetype {
   title: string;
   /** Human-readable reason. Always names the number that fired the rule. */
   line: string;
-}
-
-/** Grouping is manual so the copy is identical regardless of the runtime locale. */
-function count(value: number): string {
-  return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
 
 function percent(share: number): string {

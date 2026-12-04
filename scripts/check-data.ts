@@ -1,4 +1,5 @@
 import { contourPath } from '@/lib/contour';
+import { formatCount } from '@/lib/format';
 import { fetchGitHubWrap } from '@/lib/providers/github';
 import { pickArchetype } from '@/lib/archetypes';
 import { deriveStoryStats } from '@/lib/story';
@@ -136,6 +137,10 @@ check('contour deterministic', deterministic === contourPath('kentcdodds', 2025,
 check('contour varies by card', deterministic !== contourPath('kentcdodds', 2025, 1), 'card 0 differs from card 1');
 check('contour varies by handle', deterministic !== contourPath('torvalds', 2025, 0), 'handle changes output');
 check('contour is well formed', deterministic.startsWith('M') && deterministic.endsWith('Z') && !deterministic.includes('NaN') && deterministic.length > 500, `${deterministic.length} bytes, ${deterministic.split('M').length - 1} rings`);
+
+check('formatCount groups thousands', formatCount(5047) === '5,047', formatCount(5047));
+check('formatCount keeps small values exact', formatCount(8) === '8' && formatCount(0) === '0', `${formatCount(8)} / ${formatCount(0)}`);
+check('formatCount is locale independent', formatCount(1234567) === '1,234,567', formatCount(1234567));
 
 async function expectError(handle: string, year: number, code: WrapErrorCode, label: string): Promise<void> {
   try {
