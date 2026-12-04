@@ -1,0 +1,15 @@
+{
+  "name": "devwrap",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "spike:github": "tsx spike/github.ts",
+    "spike:leetcode": "tsx spike/leetcode.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.11",
+    "tsx": "^4.20.6",
+    "typescript": "^5.9.3"
+  }
+}

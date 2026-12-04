@@ -1,0 +1,11 @@
+node_modules/
+.next/
+.env
+.env.*
+.pnpm-store/
+spike/output/
+spike/*.out
+*.tsbuildinfo
+.DS_Store
+.vercel
+coverage/
