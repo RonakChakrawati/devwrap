@@ -30,16 +30,15 @@ function MetaRow({ children }: { children: ReactNode }) {
 }
 
 /**
- * Eight of the ten cards are wired. `share` renders the placeholder.
+ * Nine of the ten cards are wired. `share` renders the placeholder.
  */
 export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'first-commit') {
     const day = view.stats.firstActiveDay;
     if (day) {
       const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-      const [y, m, d] = day.split('-');
+      const [, m, d] = day.split('-');
       const label = `${MONTHS[Number(m) - 1] ?? ''} ${d ?? ''}`;
-      void y;
       return (
         <div>
           <AccentRule />
@@ -143,7 +142,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
         <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">{days[busiest] ?? ''} is your busiest day.</p>
         <MetaRow>
           {view.stats.weekdayTotals.map((value, index) => (
-            <span key={index}>{['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][index] ?? ''} + {formatCount(value)}</span>
+            <span key={index}>{['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][index] ?? ''} · {formatCount(value)}</span>
           ))}
           <span>First weekday wins a tie</span>
         </MetaRow>
