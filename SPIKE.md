@@ -54,6 +54,72 @@ POST with `Content-Type: application/json` succeeded without browser headers; GE
 - `kentcdodds`: 2010, 2011, 2012, 2022, 2023, 2024, 2025.
 - `no_such_user_zzz_devwrap`: 2024.
 
+## Phase 1 verification (data layer)
+
+All of the following were measured against the live API during Phase 1, not carried over from Phase 0.
+
+### `weekday` semantics
+
+GraphQL `contributionDays[].weekday` matched `Date#getUTCDay()` on **365/365** days for `kentcdodds` 2025. `0 = Sunday`, `6 = Saturday`. The weekday card uses the field directly; `lib/story.ts` still re-derives it from the date so the LeetCode provider can share the function.
+
+### Current-year calendars
+
+`torvalds` 2026 queried with `from 2026-01-01` and `to 2026-12-31` (a date range extending past today) returned:
+
+- 365 days, `2026-01-01` through `2026-12-31`
+- 27 days after today, **all zero**
+- `totalContributions` `3740`, exactly the sum of the non-future days
+
+So a 365/366-day length assertion is safe for every year, and the heatmap must render future days as "not yet" rather than "zero activity".
+
+### Error shapes
+
+| Case | HTTP | Body | Maps to |
+|---|---|---|---|
+| Missing login | 200 | `errors[0].type === "NOT_FOUND"`, `data.user === null` | `NOT_FOUND` |
+| Bad token | **401** | `{ "message": "Bad credentials" }` — **no `errors[]` array** | `UPSTREAM_UNAVAILABLE` |
+| Zero-contribution year | 200 | full zero calendar, `user` non-null | `INSUFFICIENT_DATA` |
+
+The 401 body has a different shape from every other failure. Reading `body.errors[0]` before checking `res.status` throws `TypeError` on every auth failure. The provider checks status first.
+
+### `server-only` is not resolvable outside Next
+
+`import 'server-only'` compiles under `tsc` (Next ships the declaration) and builds under `next build` (Next aliases the specifier), but plain `tsx`/Node cannot resolve it. `server-only` is installed as a devDependency and the gate runs with `node --conditions=react-server`, which selects the package's no-op entry instead of the one that throws. A green `next build` did **not** catch this; only executing the provider did.
+
+### Contour determinism
+
+`contourPath(handle, year, cardIndex)` hashes `handle|year|cardIndex` with FNV-1a, seeds xorshift32, and emits a fixed number of closed Catmull-Rom splines. Verified: byte-identical on repeat calls, different across card indices and handles, ~2 KB per card. No `Math.random`, no `Date`, no `node:crypto`.
+
+### Fixture ground truth
+
+Independent of the app, computed from raw API responses:
+
+| | kentcdodds 2025 | torvalds 2024 | torvalds 2007 |
+|---|---|---|---|
+| contributions | 5047 | 2892 | 8 |
+| commits / pulls / reviews / issues / newRepos | 4421 / 151 / 274 / 112 / 23 | 2888 / 3 / 1 / 0 / 0 | 8 / 0 / 0 / 0 / 0 |
+| private | 38 | 0 | 0 |
+| active days | 281 | 343 | 4 |
+| longest streak | 20 | 80 | 1 |
+| first active day | 2025-01-02 | 2024-01-03 | 2007-06-18 |
+| peak day | 2025-09-24 = 262 | 2024-07-15 = 55 | 2007-09-04 = 5 |
+| weekday totals (Sun→Sat) | 132, 1044, 776, 800, 969, 977, 349 | — | — |
+| weekend share | 0.095 | 0.226 | 0.000 |
+| contributing repos | 92 (top 3 kept) | 1 | 1 |
+| archetype | The Closer | The Machine | The Beginning |
+
+`weekday totals` sum to `totalContributions` exactly in all three fixtures. `month totals` reconcile as well.
+
+### Language weights do not fully decompose commits
+
+`kentcdodds` 2025 weights by repo primary language give TypeScript 4015, JavaScript 293, HTML 109, Shell 3 — **4420 against 4421 commits**. At least one repo carries no `primaryLanguage`. The language card therefore shows an absolute count with the label "by repo primary language" and never a percentage or a pie chart, which would be internally inconsistent.
+
+### Gate
+
+`pnpm check:data` runs 81 assertions across the three fixtures, the three error paths, the coverage-key invariant, and the contour determinism check. Exit 0 is required before any UI work.
+
 ## Known future issue
 
 `create-next-app` rewrites `tsconfig.json`. During Phase 1 scaffolding, re-apply `moduleDetection`, `noUncheckedIndexedAccess`, `types: ["node"]`, and the `include` list after scaffolding, then add `baseUrl` and `paths` for `@/*`. Confirm `tsc` still exits 0 afterward.
+
+Not applicable in the end: the directory was non-empty, so the scaffold was written manually and `tsconfig.json` was never overwritten.
