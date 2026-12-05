@@ -7,8 +7,8 @@ import { rankRows, shareRows, weekSegments, weekdayBars } from '@/lib/story-visu
  * it and is marked `aria-hidden`, so a screen reader gets the figure and the
  * sentence once, not a second encoding of the same fact.
  *
- * All colour comes from `--card-figure`, which `Card` sets per register, so the
- * graphics invert with the card instead of carrying their own palette.
+ * All graphics use the single green figure token set by `Card`, keeping the
+ * interface achromatic while the developer's measurements carry the detail.
  */
 
 const DIM_OPACITY = 0.26;

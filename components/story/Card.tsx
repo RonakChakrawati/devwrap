@@ -11,35 +11,14 @@ interface CardProps {
   children: ReactNode;
 }
 
-/**
- * One full-viewport card. Two registers alternate on a four-card beat:
- *
- * - `colour` — the accent is the ground and the ink is the field colour. Three
- *   cards in four, so the story reads as saturated blocks rather than a black
- *   deck with coloured punctuation.
- * - `ink` — the field is the ground and the accent is the figure. Every fourth
- *   card, so the eye gets a rest and the rhythm is audible.
- *
- * `--card-figure` is the one colour every graphic reads: numerals, the calendar
- * band, the bars. That is why the art inverts with the card for free.
- */
+/** A dark, compact story surface with green reserved for data marks and actions. */
 export function Card({ spec, index, year, period, avatarUrl, active, children }: CardProps) {
-  const ground = spec.invert ? 'var(--field)' : spec.accent;
-  // #3D5AFE is the only accent dark enough to need light ink: black on it is
-  // 3.8:1, which passes for a 100px numeral and fails for a 16px sentence.
-  const darkGround = !spec.invert && spec.accentIndex === 2;
-  const figure = spec.invert ? spec.accent : darkGround ? 'var(--text)' : 'var(--field)';
-  const ink = spec.invert || darkGround ? 'var(--text)' : 'var(--field)';
-  // Secondary text keeps its hierarchy everywhere except the dark ground, where
-  // even 80% white drops under 4.5:1 on this blue.
-  const dim = spec.invert
-    ? 'color-mix(in srgb, var(--text) 76%, transparent)'
-    : darkGround
-      ? 'var(--text)'
-      : 'color-mix(in srgb, var(--field) 78%, transparent)';
+  const ground = 'var(--field-2)';
+  const figure = 'var(--spotify-green)';
+  const ink = 'var(--text)';
+  const dim = 'var(--text-dim)';
 
   const style = {
-    '--card-accent': spec.accent,
     '--card-ground': ground,
     '--card-figure': figure,
     '--card-dim': dim,
@@ -55,9 +34,6 @@ export function Card({ spec, index, year, period, avatarUrl, active, children }:
     <section
       data-index={index}
       data-active={active ? 'true' : 'false'}
-      data-invert={spec.invert ? 'true' : 'false'}
-      data-register={spec.invert ? 'ink' : 'colour'}
-      data-accent={spec.accentIndex + 1}
       aria-label={`${spec.label}, card ${index + 1}`}
       className="relative flex h-[100dvh] w-full snap-start items-center justify-center"
     >
@@ -69,7 +45,7 @@ export function Card({ spec, index, year, period, avatarUrl, active, children }:
           of air above an 11px label pushed the densest card into the header. */}
       <div
         data-card-surface=""
-        className={`relative flex h-full w-full flex-col overflow-hidden px-6 pt-24 story:h-[var(--story-height)] story:w-[var(--story-width)] story:rounded-[calc(28*var(--card-unit))] story:px-[calc(24*var(--card-unit))] story:pt-[calc(72*var(--card-unit))] ${
+        className={`relative flex h-full w-full flex-col overflow-hidden px-6 pt-24 story:h-[var(--story-height)] story:w-[var(--story-width)] story:rounded-[calc(8*var(--card-unit))] story:px-[calc(24*var(--card-unit))] story:pt-[calc(72*var(--card-unit))] ${
           hasBand ? 'pb-0' : 'pb-14 story:pb-[calc(56*var(--card-unit))]'
         }`}
         style={style}

@@ -37,12 +37,12 @@ export function ErrorCard({ code, handle, year }: ErrorCardProps) {
   return (
     <main className="flex h-[100dvh] flex-col justify-between px-6 pb-14 pt-24">
       <header className="font-mono-ui flex items-baseline justify-between text-[11px] uppercase tracking-[0.24em]">
-        <span style={{ color: 'var(--accent-1)' }}>{code.replaceAll('_', ' ')}</span>
+        <span style={{ color: 'var(--text-negative)' }}>{code.replaceAll('_', ' ')}</span>
         <span style={{ color: 'var(--text-dim)' }}>{year}</span>
       </header>
 
       <div className="mx-auto w-full max-w-[1100px]">
-        <div className="mb-5 h-[3px] w-12" style={{ backgroundColor: 'var(--accent-1)' }} />
+        <div className="mb-5 h-[3px] w-12" style={{ backgroundColor: 'var(--text-negative)' }} />
         <h1 className="text-[clamp(40px,11vw,88px)] font-black leading-[0.9] tracking-[-0.04em]">
           {copy.title}
         </h1>

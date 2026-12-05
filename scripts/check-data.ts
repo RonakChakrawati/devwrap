@@ -58,8 +58,6 @@ for (const handle of handles) {
     streak: 'monument', languages: 'split', repos: 'split', beyond: 'grid', week: 'field', share: 'index',
   };
   check(`${tag} layout map is exact`, cards.every((card) => card.layout === expectedLayouts[card.kind]), cards.map((card) => `${card.kind}:${card.layout}`).join(' '));
-  check(`${tag} accent cycles after drops`, cards.every((card, index) => card.accentIndex === index % 5 && card.accent === `var(--accent-${(index % 5) + 1})`), cards.map((card) => card.accentIndex).join(','));
-  check(`${tag} every fourth card is ink`, cards.every((card, index) => card.invert === (index % 4 === 3)), cards.map((card) => (card.invert ? 'I' : 'c')).join(''));
 
   const bars = weekdayBars(stats.weekdayTotals);
   const barPeak = Math.max(...stats.weekdayTotals);

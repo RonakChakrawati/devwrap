@@ -9,10 +9,14 @@
 
 :root {
   color-scheme: dark;
-  --field:#0A0B0F; --field-2:#12141C; --contour:#FFFFFF;
-  --text:#F7F6F3; --text-dim:rgba(247,246,243,0.62);
-  --accent-1:#FF4D2E; --accent-2:#E8FF5A; --accent-3:#3D5AFE;
-  --accent-4:#B69CFF; --accent-5:#5CF2C0;
+  --field:#121212;
+  --field-2:#181818;
+  --field-3:#1F1F1F;
+  --contour:#B3B3B3;
+  --text:#FFFFFF;
+  --text-dim:#B3B3B3;
+  --spotify-green:#1ED760;
+  --text-negative:#F3727F;
   /* The story is a portrait card. On a phone it owns the viewport; on a laptop
      it is a bounded 9:16 surface centred on the field, and these two tokens are
      the single source of truth for the card and the progress bar above it. */
@@ -54,12 +58,24 @@ body {
   margin:0;
   color:var(--text);
   background-color:var(--field);
-  background-image:
-    linear-gradient(to right, color-mix(in srgb, var(--contour) 4%, transparent) 1px, transparent 1px),
-    linear-gradient(to bottom, color-mix(in srgb, var(--contour) 4%, transparent) 1px, transparent 1px);
-  background-size:24px 24px;
   font-family:var(--font-geist), sans-serif;
 }
+
+::selection { color:var(--field); background:var(--spotify-green); }
+:focus-visible { outline:2px solid var(--spotify-green); outline-offset:3px; }
+
+.spotify-input {
+  border:0;
+  border-radius:9999px;
+  background:var(--field-3);
+  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
+  caret-color:var(--spotify-green);
+}
+.spotify-input:focus-visible {
+  outline:0;
+  box-shadow:inset 0 0 0 1px var(--spotify-green);
+}
+.spotify-pill { border-radius:9999px; }
 
 /* The progress meter rides over the card on a phone, where it needs a blurred
    plate to stay legible against artwork. On a laptop it sits in the gutter above
@@ -75,13 +91,6 @@ body {
     -webkit-backdrop-filter: none;
     backdrop-filter: none;
   }
-}
-
-/* The grain sits at z-index 5. Fixed chrome (the story progress bar) renders at
-   z-index 20 so it stays legible on top of it. */
-body::before {
-  position:fixed; inset:0; z-index:5; pointer-events:none; content:""; opacity:.03;
-  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.45'/%3E%3C/svg%3E");
 }
 
 .font-mono-ui {

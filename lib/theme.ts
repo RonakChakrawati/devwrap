@@ -1,5 +1,5 @@
 /**
- * The Night Atlas palette as literal values.
+ * Spotify-inspired palette as literal values.
  *
  * The story DOM uses the custom properties in `app/globals.css`. Satori — the
  * renderer behind `ImageResponse` — never sees a browser, so it cannot resolve
@@ -9,19 +9,11 @@
  * sync with `app/globals.css`; the two are one palette with two consumers.
  */
 export const palette = {
-  field: '#0A0B0F',
-  field2: '#12141C',
-  contour: '#FFFFFF',
-  text: '#F7F6F3',
-  textDim: 'rgba(247,246,243,0.62)',
+  field: '#121212',
+  field2: '#181818',
+  field3: '#1F1F1F',
+  contour: '#B3B3B3',
+  text: '#FFFFFF',
+  textDim: '#B3B3B3',
+  green: '#1ED760',
 } as const;
-
-/** Same order as `--accent-1` … `--accent-5`. */
-export const ACCENTS = ['#FF4D2E', '#E8FF5A', '#3D5AFE', '#B69CFF', '#5CF2C0'] as const;
-
-export type Accent = (typeof ACCENTS)[number];
-
-export function accentHex(index: number): Accent {
-  const wrapped = ((index % ACCENTS.length) + ACCENTS.length) % ACCENTS.length;
-  return ACCENTS[wrapped] ?? ACCENTS[0];
-}

@@ -23,15 +23,6 @@ function assert(condition: unknown, detail: string): asserts condition {
 
 function check(name: string, run: () => Promise<void>): Check { return { name, run }; }
 
-/**
- * How many of `count` cards land in accent slot `slot` (0-based). Accents cycle
- * every five, so a 10-card story owns two of each and a 9-card story owns one of
- * the last slot. Deriving it keeps the assertion true after a card is dropped.
- */
-function accentCount(slot: number, count: number): number {
-  return Math.floor((count - slot + 4) / 5);
-}
-
 async function freePort(): Promise<number> {
   return await new Promise((resolve, reject) => {
     const server = createServer();
@@ -234,17 +225,12 @@ const closedChecks: Check[] = [
 ];
 
 const kentChecks: Check[] = [
-  check('2025 fixture card rhythm and share content', async () => {
+  check('2025 fixture story and Spotify share content', async () => {
     await goto('/w/github/kentcdodds');
-    const data = await page?.evaluate<{ labels: string[]; accents: string[]; inversions: string[]; registers: string[]; shareText: string; href: string; download: string }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const share=cards[cards.length-1]; const link=share?.querySelector('a'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),accents:cards.map(c=>c.getAttribute('data-accent')||''),inversions:cards.map(c=>c.getAttribute('data-invert')||''),registers:cards.map(c=>c.getAttribute('data-register')||''),shareText:share?.innerText||'',href:link?.getAttribute('href')||'',download:link?.getAttribute('download')||''}; })()`);
+    const data = await page?.evaluate<{ labels: string[]; shareText: string; href: string; download: string; surfaces: string[]; figures: string[] }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const share=cards[cards.length-1]; const link=share?.querySelector('a'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),shareText:share?.innerText||'',href:link?.getAttribute('href')||'',download:link?.getAttribute('download')||'',surfaces:cards.map(c=>{const el=c.querySelector('[data-card-surface]');return el?getComputedStyle(el).backgroundColor:''}),figures:cards.map(c=>{const el=c.querySelector('[data-card-surface]');if(!el)return '';const p=document.createElement('span');el.appendChild(p);p.style.color='var(--card-figure)';const color=getComputedStyle(p).color;p.remove();return color})}; })()`);
     assert(data?.labels.length === 10 && data.labels[9] === 'Share', JSON.stringify(data?.labels));
-    for (let slot = 0; slot < 5; slot++) {
-      const expected = accentCount(slot, 10);
-      const actual = data.accents.filter((accent) => accent === String(slot + 1)).length;
-      assert(actual === expected, `accent-${slot + 1}: ${actual} cards, expected ${expected}`);
-    }
-    assert(data.inversions[3] === 'true' && data.inversions[7] === 'true' && data.inversions.filter((value) => value === 'true').length === 2, JSON.stringify(data.inversions));
-    assert(data.registers.every((register, index) => register === (index % 4 === 3 ? 'ink' : 'colour')), JSON.stringify(data.registers));
+    assert(data.surfaces.every((color) => color === 'rgb(24, 24, 24)'), JSON.stringify(data.surfaces));
+    assert(data.figures.every((color) => color === 'rgb(30, 215, 96)'), JSON.stringify(data.figures));
     const shareText = data.shareText.toLowerCase();
     assert(['kentcdodds', 'contributions from the last 365 days.'].every((text) => shareText.includes(text.toLowerCase())), 'share card copy or identity missing');
     assert(data.href === '/api/share/github/kentcdodds' && data.download === 'devwrap-kentcdodds-rolling.png', JSON.stringify(data));
@@ -256,9 +242,9 @@ const kentChecks: Check[] = [
     const geometry = await page?.evaluate<{ z: string; inside: boolean; overlayHit: boolean }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const link=cards[cards.length-1]?.querySelector('a'); const rect=link?.getBoundingClientRect(); const x=rect?rect.left+rect.width/2:0,y=rect?rect.top+rect.height/2:0; return {z:link?getComputedStyle(link).zIndex:'',inside:!!rect&&rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,overlayHit:!!link&&document.elementFromPoint(x,y)===link}; })()`);
     assert(geometry?.z === '20' && geometry.inside && geometry.overlayHit, JSON.stringify(geometry));
   }),
-  check('every card keeps figure and body text legible on its own ground', async () => {
+  check('every card keeps green figures and text legible on the dark surface', async () => {
     await goto('/w/github/kentcdodds');
-    const cards = await page?.evaluate<{ index: number; register: string; accent: string; figure: number; body: number; meta: number }[]>(`(() => {
+    const cards = await page?.evaluate<{ index: number; figure: number; body: number; meta: number }[]>(`(() => {
       const parse = (value) => {
         const rgb = value.match(/^rgba?\\(([^)]+)\\)/i);
         if (rgb) { const p = rgb[1].split(/[,\\s\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p.length>3?p[3]:1 }; }
@@ -272,7 +258,7 @@ const kentChecks: Check[] = [
       const contrast = (a, b) => { const la = luminance(a), lb = luminance(b); return (Math.max(la,lb)+0.05)/(Math.min(la,lb)+0.05); };
       return [...document.querySelectorAll('section[aria-label]')].map((card, index) => {
         const surface = card.querySelector('[data-card-surface]');
-        if (!surface) return { index, register: '', accent: '', figure: 0, body: 0, meta: 0 };
+        if (!surface) return { index, figure: 0, body: 0, meta: 0 };
         const probe = document.createElement('span');
         surface.appendChild(probe);
         probe.style.color = 'var(--card-figure)';
@@ -285,8 +271,6 @@ const kentChecks: Check[] = [
         const resolvedDim = dim && ground && dim.a < 1 ? composite(dim, ground) : dim;
         return {
           index,
-          register: card.getAttribute('data-register') || '',
-          accent: getComputedStyle(surface).getPropertyValue('--card-accent').trim(),
           figure: figure && ground ? contrast(figure, ground) : 0,
           body: ink && ground ? contrast(ink, ground) : 0,
           meta: resolvedDim && ground ? contrast(resolvedDim, ground) : 0,
@@ -295,9 +279,9 @@ const kentChecks: Check[] = [
     })()`);
     assert(cards !== undefined && cards.length === 10, `expected 10 cards, saw ${cards?.length ?? 0}`);
     for (const card of cards) {
-      assert(card.figure >= 3, `card ${card.index} (${card.register} ${card.accent}) figure contrast ${card.figure.toFixed(2)} < 3`);
-      assert(card.body >= 4.5, `card ${card.index} (${card.register} ${card.accent}) body contrast ${card.body.toFixed(2)} < 4.5`);
-      assert(card.meta >= 4.5, `card ${card.index} (${card.register} ${card.accent}) meta contrast ${card.meta.toFixed(2)} < 4.5`);
+      assert(card.figure >= 3, `card ${card.index} green figure contrast ${card.figure.toFixed(2)} < 3`);
+      assert(card.body >= 4.5, `card ${card.index} body contrast ${card.body.toFixed(2)} < 4.5`);
+      assert(card.meta >= 4.5, `card ${card.index} meta contrast ${card.meta.toFixed(2)} < 4.5`);
     }
   }),
   check('reduced motion disables snap and preserves final numeral', async () => {

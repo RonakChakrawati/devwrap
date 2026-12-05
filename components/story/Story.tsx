@@ -102,9 +102,10 @@ export function Story({ view }: { view: StoryView }) {
               data-progress-segment={cardIndex <= index ? 'done' : 'todo'}
               className="h-[3px] flex-1 rounded-full"
               style={{
-                backgroundColor:
-                  cardIndex <= index
-                    ? 'var(--text)'
+                backgroundColor: cardIndex === index
+                  ? 'var(--spotify-green)'
+                  : cardIndex < index
+                    ? 'color-mix(in srgb, var(--spotify-green) 48%, transparent)'
                     : 'color-mix(in srgb, var(--text) 18%, transparent)',
               }}
             />
