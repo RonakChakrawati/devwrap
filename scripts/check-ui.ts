@@ -23,6 +23,15 @@ function assert(condition: unknown, detail: string): asserts condition {
 
 function check(name: string, run: () => Promise<void>): Check { return { name, run }; }
 
+/**
+ * How many of `count` cards land in accent slot `slot` (0-based). Accents cycle
+ * every five, so a 10-card story owns two of each and a 9-card story owns one of
+ * the last slot. Deriving it keeps the assertion true after a card is dropped.
+ */
+function accentCount(slot: number, count: number): number {
+  return Math.floor((count - slot + 4) / 5);
+}
+
 async function freePort(): Promise<number> {
   return await new Promise((resolve, reject) => {
     const server = createServer();
@@ -95,8 +104,10 @@ class CdpPage {
 
   async evaluate<T>(expression: string): Promise<T> {
     const response = await this.send('Runtime.evaluate', { expression, returnByValue: true, awaitPromise: true });
-    const result = response.result?.result as { value?: T; description?: string } | undefined;
-    if (!result || !('value' in result)) throw new Error(result?.description ?? 'CDP evaluation returned no value');
+    const result = response.result?.result as { value?: T; type?: string; description?: string } | undefined;
+    if (!result) throw new Error('CDP evaluation returned no result');
+    if (result.type === 'undefined') return undefined as T;
+    if (!('value' in result)) throw new Error(result.description ?? 'CDP evaluation returned no value');
     return result.value as T;
   }
 
@@ -161,14 +172,14 @@ const landingChecks: Check[] = [
     const data = await page?.evaluate<{ handle: boolean; year: boolean; value: number; current: number; width: number; inner: number }>(`(() => ({handle:!!document.querySelector('[name="handle"]'),year:!!document.querySelector('[name="year"]'),value:Number(document.querySelector('[name="year"]')?.value),current:new Date().getUTCFullYear(),width:document.documentElement.scrollWidth,inner:innerWidth}))()`);
     assert(data?.handle && data.year && data.value === data.current - 1 && data.width <= data.inner, JSON.stringify(data));
   }),
-  check('landing rejects invalid year', async () => {
+  check('landing blocks an out-of-range year before navigating', async () => {
     await goto('/');
-    await page?.evaluate(`(() => { const h=document.querySelector('[name="handle"]'); const y=document.querySelector('[name="year"]'); if(h) h.value='torvalds'; if(y) y.value='1999'; document.querySelector('form')?.requestSubmit(); })()`);
-    await waitForLocation('/?error=year');
+    const data = await page?.evaluate<{ underflow: boolean; url: string }>(`(() => { const y=document.querySelector('[name="year"]'); if(y) y.value='1999'; document.querySelector('form')?.requestSubmit(); return {underflow:!!(y&&y.validity&&y.validity.rangeUnderflow),url:location.pathname+location.search}; })()`);
+    assert(data?.underflow === true && data.url === '/', JSON.stringify(data));
   }),
   check('landing rejects invalid handle', async () => {
     await goto('/');
-    await page?.evaluate(`(() => { const h=document.querySelector('[name="handle"]'); const y=document.querySelector('[name="year"]'); if(h) h.value='no_such_user'; if(y) y.value=String(new Date().getUTCFullYear()-1); document.querySelector('form')?.requestSubmit(); })()`);
+    await page?.evaluate(`(() => { const h=document.querySelector('[name="handle"]'); const y=document.querySelector('[name="year"]'); if(h) h.value='no_such_user'; if(y) y.value=String(new Date().getUTCFullYear()-1); document.querySelector('form')?.requestSubmit(); return true; })()`);
     await waitForLocation('/?error=handle');
   }),
 ];
@@ -184,28 +195,114 @@ async function waitForLocation(path: string): Promise<void> {
   throw new Error(`Expected location ${path}`);
 }
 
+/** The single card the story considers active, or -1 before hydration settles. */
+async function activeIndex(): Promise<number> {
+  if (!page) throw new Error('Chrome is not initialized');
+  return await page.evaluate<number>(`(() => { const el=document.querySelector('section[data-active="true"]'); return el?Number(el.getAttribute('data-index')):-1; })()`);
+}
+
+async function waitForActive(expected: number, timeoutMs = 5000): Promise<void> {
+  const deadline = Date.now() + timeoutMs;
+  let seen = -1;
+  while (Date.now() < deadline) {
+    seen = await activeIndex();
+    if (seen === expected) return;
+    await new Promise((resolve) => setTimeout(resolve, 80));
+  }
+  throw new Error(`Expected active card ${expected}, saw ${seen}`);
+}
+
+/** Clicks inside the forward tap zone without depending on where a card's text sits. */
+async function tapForward(): Promise<void> {
+  if (!page) throw new Error('Chrome is not initialized');
+  await page.evaluate(`(() => { const zones=[...document.querySelectorAll('main > button')]; zones[zones.length-1]?.click(); return true; })()`);
+}
+
+async function pressKey(key: string): Promise<void> {
+  if (!page) throw new Error('Chrome is not initialized');
+  await page.evaluate(`(() => { window.dispatchEvent(new KeyboardEvent('keydown',{key:${JSON.stringify(key)},bubbles:true})); return true; })()`);
+}
+
 const closedChecks: Check[] = [
   check('2007 closed fixture story structure and navigation', async () => {
     await goto('/w/2007/github/torvalds');
-    const result = await page?.evaluate<{ labels: string[]; count: number; heights: number[]; width: number; inner: number; snap: string; progress: number }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const scroller=document.querySelector('[data-story-scroller]')||document.querySelector('main'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),count:cards.length,heights:cards.map(c=>c.getBoundingClientRect().height),width:document.documentElement.scrollWidth,inner:innerWidth,snap:getComputedStyle(scroller).scrollSnapType,progress:document.querySelectorAll('[data-progress-segment]').length}; })()`);
+    const result = await page?.evaluate<{ labels: string[]; count: number; heights: number[]; width: number; inner: number; snap: string; progress: number }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const scroller=document.querySelector('[data-story-scroller]'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),count:cards.length,heights:cards.map(c=>c.getBoundingClientRect().height),width:document.documentElement.scrollWidth,inner:innerWidth,snap:getComputedStyle(scroller).scrollSnapType,progress:document.querySelectorAll('[data-progress-segment]').length}; })()`);
     const expected = ['First activity', 'Dev status', 'Total contributions', 'Your rhythm', 'Longest streak', 'Top languages', 'Top repos', 'Your week', 'Share'];
     assert(JSON.stringify(result?.labels) === JSON.stringify(expected), JSON.stringify(result?.labels));
     assert(result?.count === 9 && result.labels.every((label) => label !== 'Beyond commits'), 'Card count or Beyond omission is wrong');
     assert(result.heights.every((height) => height === 844) && result.width <= result.inner && result.snap.includes('mandatory') && result.progress === result.count, JSON.stringify(result));
-    await page?.evaluate(`(() => { const r=document.querySelector('section[aria-label]')?.getBoundingClientRect(); if(r) document.elementFromPoint(r.right-4,r.top+r.height/2)?.dispatchEvent(new MouseEvent('click',{bubbles:true})); })()`);
-    await page?.evaluate(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowLeft',bubbles:true}))`);
+    await waitForActive(0);
+    await tapForward();
+    await waitForActive(1);
+    await pressKey('ArrowLeft');
+    await waitForActive(0);
   }),
 ];
 
 const kentChecks: Check[] = [
   check('2025 fixture card rhythm and share content', async () => {
     await goto('/w/2025/github/kentcdodds');
-    const data = await page?.evaluate<{ labels: string[]; accents: string[]; inversions: string[]; shareText: string; href: string; download: string; z: string; inside: boolean; overlayHit: boolean }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const share=cards[cards.length-1]; const link=share?.querySelector('a'); const rect=link?.getBoundingClientRect(); const x=rect?rect.left+rect.width/2:0,y=rect?rect.top+rect.height/2:0; return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),accents:cards.map(c=>getComputedStyle(c).getPropertyValue('--card-accent').trim()),inversions:cards.map(c=>c.getAttribute('data-invert')||''),shareText:share?.innerText||'',href:link?.getAttribute('href')||'',download:link?.getAttribute('download')||'',z:link?getComputedStyle(link).zIndex:'',inside:!!rect&&rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,overlayHit:!!link&&document.elementFromPoint(x,y)===link}; })()`);
+    const data = await page?.evaluate<{ labels: string[]; accents: string[]; inversions: string[]; registers: string[]; shareText: string; href: string; download: string }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const share=cards[cards.length-1]; const link=share?.querySelector('a'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),accents:cards.map(c=>c.getAttribute('data-accent')||''),inversions:cards.map(c=>c.getAttribute('data-invert')||''),registers:cards.map(c=>c.getAttribute('data-register')||''),shareText:share?.innerText||'',href:link?.getAttribute('href')||'',download:link?.getAttribute('download')||''}; })()`);
     assert(data?.labels.length === 10 && data.labels[9] === 'Share', JSON.stringify(data?.labels));
-    for (let i = 1; i <= 5; i++) assert(data.accents.filter((accent) => accent === `var(--accent-${i})`).length === 4, `accent-${i} count mismatch`);
-    assert(data.inversions[3] === 'true' && data.inversions[7] === 'true', JSON.stringify(data.inversions));
-    assert(['2025', 'That is the year. Take it with you.', 'kentcdodds', '5,047'].every((text) => data.shareText.includes(text)), 'share card copy or identity missing');
-    assert(data.href === '/api/share/github/kentcdodds?year=2025' && data.download === 'devwrap-kentcdodds-2025.png' && data.z === '20' && data.inside && data.overlayHit, JSON.stringify(data));
+    for (let slot = 0; slot < 5; slot++) {
+      const expected = accentCount(slot, 10);
+      const actual = data.accents.filter((accent) => accent === String(slot + 1)).length;
+      assert(actual === expected, `accent-${slot + 1}: ${actual} cards, expected ${expected}`);
+    }
+    assert(data.inversions[3] === 'true' && data.inversions[7] === 'true' && data.inversions.filter((value) => value === 'true').length === 2, JSON.stringify(data.inversions));
+    assert(data.registers.every((register, index) => register === (index % 4 === 3 ? 'ink' : 'colour')), JSON.stringify(data.registers));
+    const shareText = data.shareText.toLowerCase();
+    assert(['2025', 'That is the year. Take it with you.', 'kentcdodds', '5,047'].every((text) => shareText.includes(text.toLowerCase())), 'share card copy or identity missing');
+    assert(data.href === '/api/share/github/kentcdodds?year=2025' && data.download === 'devwrap-kentcdodds-2025.png', JSON.stringify(data));
+
+    // The share link lives on the last card, so bring it into view before any
+    // geometry or hit-testing: a rect measured off-screen proves nothing.
+    await page?.evaluate(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; cards[cards.length-1]?.scrollIntoView({block:'start'}); return true; })()`);
+    await waitForActive(9);
+    const geometry = await page?.evaluate<{ z: string; inside: boolean; overlayHit: boolean }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const link=cards[cards.length-1]?.querySelector('a'); const rect=link?.getBoundingClientRect(); const x=rect?rect.left+rect.width/2:0,y=rect?rect.top+rect.height/2:0; return {z:link?getComputedStyle(link).zIndex:'',inside:!!rect&&rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,overlayHit:!!link&&document.elementFromPoint(x,y)===link}; })()`);
+    assert(geometry?.z === '20' && geometry.inside && geometry.overlayHit, JSON.stringify(geometry));
+  }),
+  check('every card keeps figure and body text legible on its own ground', async () => {
+    await goto('/w/2025/github/kentcdodds');
+    const cards = await page?.evaluate<{ index: number; register: string; accent: string; figure: number; body: number; meta: number }[]>(`(() => {
+      const parse = (value) => {
+        const rgb = value.match(/^rgba?\\(([^)]+)\\)/i);
+        if (rgb) { const p = rgb[1].split(/[,\\s\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p.length>3?p[3]:1 }; }
+        const srgb = value.match(/^color\\(srgb\\s+([^)]+)\\)/i);
+        if (srgb) { const p = srgb[1].split(/[\\s\\/]+/).filter(Boolean).map(Number); return { r:p[0]*255, g:p[1]*255, b:p[2]*255, a:p.length>3?p[3]:1 }; }
+        return null;
+      };
+      const composite = (front, back) => ({ r: front.r*front.a + back.r*(1-front.a), g: front.g*front.a + back.g*(1-front.a), b: front.b*front.a + back.b*(1-front.a), a: 1 });
+      const channel = (value) => { const x = value/255; return x <= 0.03928 ? x/12.92 : ((x+0.055)/1.055)**2.4; };
+      const luminance = (color) => 0.2126*channel(color.r) + 0.7152*channel(color.g) + 0.0722*channel(color.b);
+      const contrast = (a, b) => { const la = luminance(a), lb = luminance(b); return (Math.max(la,lb)+0.05)/(Math.min(la,lb)+0.05); };
+      return [...document.querySelectorAll('section[aria-label]')].map((card, index) => {
+        const probe = document.createElement('span');
+        card.appendChild(probe);
+        probe.style.color = 'var(--card-figure)';
+        const figure = parse(getComputedStyle(probe).color);
+        probe.style.color = 'var(--card-dim)';
+        const dim = parse(getComputedStyle(probe).color);
+        probe.remove();
+        const ground = parse(getComputedStyle(card).backgroundColor);
+        const ink = parse(getComputedStyle(card).color);
+        const resolvedDim = dim && ground && dim.a < 1 ? composite(dim, ground) : dim;
+        return {
+          index,
+          register: card.getAttribute('data-register') || '',
+          accent: getComputedStyle(card).getPropertyValue('--card-accent').trim(),
+          figure: figure && ground ? contrast(figure, ground) : 0,
+          body: ink && ground ? contrast(ink, ground) : 0,
+          meta: resolvedDim && ground ? contrast(resolvedDim, ground) : 0,
+        };
+      });
+    })()`);
+    assert(cards !== undefined && cards.length === 10, `expected 10 cards, saw ${cards?.length ?? 0}`);
+    for (const card of cards) {
+      assert(card.figure >= 3, `card ${card.index} (${card.register} ${card.accent}) figure contrast ${card.figure.toFixed(2)} < 3`);
+      assert(card.body >= 4.5, `card ${card.index} (${card.register} ${card.accent}) body contrast ${card.body.toFixed(2)} < 4.5`);
+      assert(card.meta >= 4.5, `card ${card.index} (${card.register} ${card.accent}) meta contrast ${card.meta.toFixed(2)} < 4.5`);
+    }
   }),
   check('reduced motion disables snap and preserves final numeral', async () => {
     await page?.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
@@ -217,10 +314,52 @@ const kentChecks: Check[] = [
   }),
 ];
 
+const desktopChecks: Check[] = [
+  check('1440 desktop: header, centred column, numeral, flush band, no overflow', async () => {
+    await page?.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
+    try {
+      await goto('/w/2025/github/kentcdodds');
+      const found = await page?.evaluate<boolean>(`(() => { const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions')); if(!card) return false; card.scrollIntoView({block:'start'}); return true; })()`);
+      assert(found === true, 'Total contributions card not found at 1440');
+      await new Promise((resolve) => setTimeout(resolve, 250));
+      const data = await page?.evaluate<{ headerGap: number; shellOffset: number; fontSize: number; bandGap: number | null; scrollWidth: number; inner: number } | null>(`(() => {
+        const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions'));
+        if(!card) return null;
+        const r=card.getBoundingClientRect();
+        const header=card.querySelector('header');
+        const shell=card.querySelector('[data-card-shell]');
+        const number=card.querySelector('[data-count-value]');
+        const band=card.querySelector('aside');
+        if(!header||!shell||!number) return null;
+        const hr=header.getBoundingClientRect();
+        const sr=shell.getBoundingClientRect();
+        const br=band?band.getBoundingClientRect():null;
+        return {
+          headerGap:hr.top-r.top,
+          shellOffset:Math.abs((sr.left+sr.width/2)-(r.left+r.width/2)),
+          fontSize:parseFloat(getComputedStyle(number).fontSize),
+          bandGap:br?Math.abs(r.bottom-br.bottom):null,
+          scrollWidth:document.documentElement.scrollWidth,
+          inner:innerWidth,
+        };
+      })()`);
+      assert(data !== null && data !== undefined, 'Desktop metrics unavailable');
+      assert(data.headerGap <= 160, `header sits ${data.headerGap.toFixed(1)}px below the card top`);
+      assert(data.shellOffset <= 2, `content column off-centre by ${data.shellOffset.toFixed(1)}px`);
+      assert(data.fontSize >= 300, `numeral ${data.fontSize.toFixed(1)}px is under 300px`);
+      assert(data.bandGap !== null && data.bandGap <= 4, `band ${data.bandGap?.toFixed(1) ?? 'missing'}px from the card bottom`);
+      assert(data.scrollWidth <= data.inner, `horizontal overflow ${data.scrollWidth} > ${data.inner}`);
+    } finally {
+      await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    }
+  }),
+];
+
 const sections: Section[] = [
   { name: 'Landing', checks: landingChecks },
   { name: '2007 fixture', checks: closedChecks },
   { name: '2025 fixture', checks: kentChecks },
+  { name: '1440 desktop', checks: desktopChecks },
   { name: 'Share image and metadata', checks: [
     check('share image response and PNG dimensions', async () => {
       const response = await fetch(new URL('/api/share/github/kentcdodds?year=2025', baseUrl));

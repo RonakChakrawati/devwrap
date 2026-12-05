@@ -10,55 +10,85 @@ interface CardProps {
 }
 
 /**
- * One full-viewport card: label at the top, content anchored to the bottom,
- * a deterministic contour behind both. Every colour is a token; the accent is
- * the only per-card variable and it is assigned by `buildCards`, never here.
+ * One full-viewport card. Two registers alternate on a four-card beat:
+ *
+ * - `colour` — the accent is the ground and the ink is the field colour. Three
+ *   cards in four, so the story reads as saturated blocks rather than a black
+ *   deck with coloured punctuation.
+ * - `ink` — the field is the ground and the accent is the figure. Every fourth
+ *   card, so the eye gets a rest and the rhythm is audible.
+ *
+ * `--card-figure` is the one colour every graphic reads: numerals, the calendar
+ * band, the bars. That is why the art inverts with the card for free.
  */
 export function Card({ spec, index, year, active, children }: CardProps) {
+  const ground = spec.invert ? 'var(--field)' : spec.accent;
+  // #3D5AFE is the only accent dark enough to need light ink: black on it is
+  // 3.8:1, which passes for a 100px numeral and fails for a 16px sentence.
+  const darkGround = !spec.invert && spec.accentIndex === 2;
+  const figure = spec.invert ? spec.accent : darkGround ? 'var(--text)' : 'var(--field)';
+  const ink = spec.invert || darkGround ? 'var(--text)' : 'var(--field)';
+  // Secondary text keeps its hierarchy everywhere except the dark ground, where
+  // even 80% white drops under 4.5:1 on this blue.
+  const dim = spec.invert
+    ? 'color-mix(in srgb, var(--text) 76%, transparent)'
+    : darkGround
+      ? 'var(--text)'
+      : 'color-mix(in srgb, var(--field) 78%, transparent)';
+
   const style = {
     '--card-accent': spec.accent,
-    '--card-dim': spec.invert
-      ? 'color-mix(in srgb, var(--field) 62%, transparent)'
-      : 'var(--text-dim)',
-    '--card-label': spec.invert ? 'var(--field)' : 'var(--card-accent)',
-    backgroundColor: spec.invert ? 'var(--text)' : 'var(--field)',
-    color: spec.invert ? 'var(--field)' : 'var(--text)',
+    '--card-ground': ground,
+    '--card-figure': figure,
+    '--card-dim': dim,
+    backgroundColor: ground,
+    color: ink,
   } as CSSProperties;
+
+  // A field card ends in the calendar band, and the band must meet the bottom
+  // edge. Every other card keeps the normal gutter.
+  const hasBand = spec.layout === 'field' && spec.calendar !== null;
 
   return (
     <section
       data-index={index}
       data-active={active ? 'true' : 'false'}
       data-invert={spec.invert ? 'true' : 'false'}
+      data-register={spec.invert ? 'ink' : 'colour'}
+      data-accent={spec.accentIndex + 1}
       aria-label={`${spec.label}, card ${index + 1}`}
-      className="relative flex h-[100dvh] w-full snap-start flex-col overflow-hidden px-6 pb-14 pt-24"
+      className={`relative flex h-[100dvh] w-full snap-start flex-col overflow-hidden px-6 pt-24 ${
+        hasBand ? 'pb-0' : 'pb-14'
+      }`}
       style={style}
     >
-      <svg
-        className="pointer-events-none absolute inset-0 h-full w-full"
-        viewBox="0 0 100 100"
-        preserveAspectRatio="xMidYMid slice"
-        aria-hidden="true"
-      >
-        <path
-          d={spec.contour}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth={0.3}
-          strokeLinejoin="round"
-          vectorEffect="non-scaling-stroke"
-          opacity={0.16}
-        />
-      </svg>
+      {spec.layout !== 'field' || !spec.calendar ? (
+        <svg
+          className="pointer-events-none absolute inset-0 h-full w-full"
+          viewBox="0 0 100 100"
+          preserveAspectRatio="xMidYMid slice"
+          aria-hidden="true"
+        >
+          <path
+            d={spec.contour}
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={0.3}
+            strokeLinejoin="round"
+            vectorEffect="non-scaling-stroke"
+            opacity={0.14}
+          />
+        </svg>
+      ) : null}
 
       {/* No z-index here on purpose: the share link raises itself to z-20 to sit
           above Story's fixed tap zones, which only works while no ancestor opens
           an earlier stacking context. */}
-      <div className="relative mx-auto flex h-full w-full max-w-[1100px] flex-col justify-between">
+      <div data-card-shell="" className="mx-auto flex h-full min-h-0 w-full max-w-[1100px] flex-col">
         <header className="card-reveal flex items-baseline justify-between gap-4">
           <span
             className="font-mono-ui text-[11px] uppercase tracking-[0.24em]"
-            style={{ color: 'var(--card-label)' }}
+            style={{ color: 'var(--card-figure)' }}
           >
             {spec.label}
           </span>
@@ -70,7 +100,37 @@ export function Card({ spec, index, year, active, children }: CardProps) {
           </span>
         </header>
 
-        <div className="min-w-0">{children}</div>
+        <div
+          className={`flex min-h-0 flex-1 flex-col ${
+            spec.layout === 'monument' ? 'justify-end' : 'justify-end md:justify-center'
+          } ${hasBand ? 'pb-6' : ''}`}
+        >
+          <div className="min-w-0">{children}</div>
+        </div>
+
+        {hasBand && spec.calendar ? (
+          <aside
+            className="-mx-6 flex min-h-0 w-[calc(100%+48px)] flex-[0_0_28%] items-end"
+            aria-hidden="true"
+          >
+            <svg
+              className="h-full w-full"
+              viewBox={`0 0 ${spec.calendar.columns} ${spec.calendar.rows}`}
+              preserveAspectRatio="xMidYMax meet"
+              style={{ color: 'var(--card-figure)' }}
+              aria-hidden="true"
+            >
+              {spec.calendar.paths.map((path, bucket) => (
+                <path
+                  key={bucket}
+                  d={path}
+                  fill="currentColor"
+                  opacity={[0.16, 0.36, 0.82][bucket] ?? 1}
+                />
+              ))}
+            </svg>
+          </aside>
+        ) : null}
       </div>
     </section>
   );

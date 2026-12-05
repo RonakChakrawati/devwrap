@@ -3,6 +3,9 @@ import { formatCount } from '@/lib/format';
 import { fetchGitHubWrap } from '@/lib/providers/github';
 import { pickArchetype } from '@/lib/archetypes';
 import { deriveStoryStats } from '@/lib/story';
+import { buildCards } from '@/lib/story-cards';
+import { calendarArt } from '@/lib/calendar-grid';
+import { rankRows, shareRows, weekSegments, weekdayBars } from '@/lib/story-visuals';
 import { WrapError, type WrapErrorCode } from '@/lib/providers/types';
 
 const failures: string[] = [];
@@ -70,6 +73,7 @@ for (const fixture of fixtures) {
   const tag = `${fixture.handle} ${fixture.year}`;
   const wrap = await fetchGitHubWrap(fixture.handle, fixture.year);
   const stats = deriveStoryStats(wrap);
+  const cards = buildCards(wrap, stats);
 
   check(`${tag} day count`, wrap.daily.length === fixture.days, `${wrap.daily.length} days, expected ${fixture.days}`);
 
@@ -125,7 +129,61 @@ for (const fixture of fixtures) {
 
   check(`${tag} beyondCommits length`, stats.beyondCommits.length === 4, `${stats.beyondCommits.length}`);
   check(`${tag} privateCount verbatim`, stats.privateCount === (wrap.totals.private ?? 0), `${stats.privateCount}`);
+  const layouts = new Set(cards.map((card) => card.layout));
+  check(`${tag} distinct layouts`, layouts.size >= 4, `${layouts.size}`);
+  check(`${tag} share last`, cards.at(-1)?.kind === 'share', `${cards.at(-1)?.kind ?? 'none'}`);
+  for (const card of cards) {
+    check(`${tag} ${card.kind} calendar matches layout`, card.layout === 'field' ? card.calendar?.paths.length === 3 : card.calendar === null, `${card.calendar?.paths.length ?? 0} paths`);
+  }
+  const art = calendarArt(wrap.daily);
+  check(`${tag} calendar active cells`, art.cells === stats.activeDays, `${art.cells} vs ${stats.activeDays}`);
+  const bucketCells = art.paths.reduce((sum, path) => sum + (path.match(/M/g)?.length ?? 0), 0);
+  check(`${tag} calendar bucket union`, bucketCells === art.cells, `${bucketCells} vs ${art.cells}`);
+  check(`${tag} calendar deterministic`, JSON.stringify(art) === JSON.stringify(calendarArt(wrap.daily)), `${art.columns} columns`);
+  check(`${tag} calendar half-year dimensions`, art.rows === 7 * art.bands && art.columns === Math.ceil(art.weeks / 2) && art.columns * art.bands >= art.weeks, `${art.columns}x${art.rows}, ${art.weeks} weeks`);
+  check(`${tag} calendar fixture dimensions`, cards.filter((card) => card.layout === 'field').every((card) => card.calendar?.rows === 14), 'all field cards have 14 rows');
+
+  const expectedLayouts: Record<string, string> = {
+    'first-commit': 'monument', archetype: 'index', contributions: 'field', rhythm: 'field',
+    streak: 'monument', languages: 'split', repos: 'split', beyond: 'grid', week: 'field', share: 'index',
+  };
+  check(`${tag} layout map is exact`, cards.every((card) => card.layout === expectedLayouts[card.kind]), cards.map((card) => `${card.kind}:${card.layout}`).join(' '));
+  check(`${tag} accent cycles after drops`, cards.every((card, index) => card.accentIndex === index % 5 && card.accent === `var(--accent-${(index % 5) + 1})`), cards.map((card) => card.accentIndex).join(','));
+  check(`${tag} every fourth card is ink`, cards.every((card, index) => card.invert === (index % 4 === 3)), cards.map((card) => (card.invert ? 'I' : 'c')).join(''));
+
+  const bars = weekdayBars(stats.weekdayTotals);
+  const barPeak = Math.max(...stats.weekdayTotals);
+  check(`${tag} weekday bars length`, bars.length === 7, `${bars.length}`);
+  check(`${tag} weekday bars normalised`, bars.every((bar) => bar.height >= 0 && bar.height <= 1 && bar.height === (barPeak === 0 ? 0 : bar.value / barPeak)), bars.map((bar) => bar.height.toFixed(2)).join(','));
+  check(`${tag} weekday bars keep real values`, bars.every((bar, index) => bar.value === (stats.weekdayTotals[index] ?? 0)), bars.map((bar) => bar.value).join(','));
+
+  const split = weekSegments(stats.weekdayTotals);
+  const weekSum = stats.weekdayTotals.reduce((sum, value) => sum + value, 0);
+  check(`${tag} week split reconciles`, split.weekend + split.weekday === weekSum && split.weekend === (stats.weekdayTotals[0] ?? 0) + (stats.weekdayTotals[6] ?? 0), `${split.weekend}+${split.weekday} vs ${weekSum}`);
+  check(`${tag} week split share`, Math.abs(split.weekendShare - stats.weekendShare) < 1e-12, `${split.weekendShare} vs ${stats.weekendShare}`);
+
+  const shares = shareRows(stats.topLanguages);
+  const shareSum = shares.reduce((sum, row) => sum + row.share, 0);
+  check(`${tag} language shares sum to one`, shares.length === 0 || Math.abs(shareSum - 1) < 1e-9, `${shareSum}`);
+  check(`${tag} language shares keep real values`, shares.every((row, index) => row.value === (stats.topLanguages[index]?.value ?? -1)), shares.map((row) => row.value).join(','));
+
+  const ranks = rankRows(stats.topRepos);
+  check(`${tag} rank ladder peaks at one`, ranks.length === 0 || ranks[0]?.share === 1, ranks.map((row) => row.share.toFixed(2)).join(','));
+  check(`${tag} rank ladder descends`, ranks.every((row, index) => index === 0 || row.value <= (ranks[index - 1]?.value ?? 0)), ranks.map((row) => row.value).join(','));
 }
+
+const calendarOutputs = [];
+for (const fixture of fixtures) {
+  const wrap = await fetchGitHubWrap(fixture.handle, fixture.year);
+  calendarOutputs.push(calendarArt(wrap.daily));
+}
+check('calendar differs across fixtures', new Set(calendarOutputs.map((art) => art.paths.join('|'))).size === fixtures.length, `${calendarOutputs.length} fixtures`);
+const leapArt = calendarArt([
+  { date: '2028-01-01', count: 1 },
+  { date: '2028-12-31', count: 1 },
+]);
+const lastDayPath = leapArt.paths[0] ?? '';
+check('2028 final day retained', leapArt.weeks === 54 && leapArt.cells === 2 && leapArt.columns === 27 && leapArt.rows === 14 && lastDayPath.includes('M26.12 7.12'), `${leapArt.columns}x${leapArt.rows}, ${leapArt.weeks} weeks, ${leapArt.cells} cells`);
 
 const firstLoad = await fetchGitHubWrap('kentcdodds', 2025);
 const secondLoad = await fetchGitHubWrap('kentcdodds', 2025);

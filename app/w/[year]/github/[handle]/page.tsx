@@ -1,6 +1,7 @@
 import { cache } from 'react';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { headers } from 'next/headers';
 import { ErrorCard } from '@/components/story/ErrorCard';
 import { Story } from '@/components/story/Story';
 import { formatCount } from '@/lib/format';
@@ -49,7 +50,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const name = view.displayName ?? `@${view.handle}`;
     const title = `${name} · ${view.year} in code — DEVWRAP`;
     const description = `${formatCount(view.total)} contributions, ${view.archetype.title}. Read straight from GitHub, never invented.`;
-    const image = `/api/share/github/${view.handle}?year=${view.year}`;
+    const requestHeaders = await headers();
+    const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
+    const forwardedProto = requestHeaders.get('x-forwarded-proto')?.split(',')[0]?.trim();
+    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
+    const origin = host
+      ? `${forwardedProto ?? 'http'}://${host}`
+      : configuredOrigin ?? 'http://localhost:3000';
+    const image = new URL(`/api/share/github/${view.handle}?year=${view.year}`, origin).toString();
 
     return {
       title,

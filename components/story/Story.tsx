@@ -68,6 +68,7 @@ export function Story({ view }: { view: StoryView }) {
     <main className="relative">
       <div
         ref={scrollerRef}
+        data-story-scroller=""
         className={`h-[100dvh] overflow-y-auto overscroll-contain ${
           reduced ? '' : 'snap-y snap-mandatory'
         }`}
@@ -97,6 +98,7 @@ export function Story({ view }: { view: StoryView }) {
         {view.cards.map((spec, cardIndex) => (
           <span
             key={spec.kind}
+            data-progress-segment={cardIndex <= index ? 'done' : 'todo'}
             className="h-[3px] flex-1 rounded-full"
             style={{
               backgroundColor:

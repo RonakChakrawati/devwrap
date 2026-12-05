@@ -8,10 +8,13 @@ const COUNT_DURATION_MS = 900;
 
 /** Width is picked from the digit count so a big number never clips at 390px. */
 function fontSizeFor(formatted: string): string {
-  const digits = formatted.replace(/[^0-9]/g, '').length;
-  if (digits <= 3) return 'clamp(96px, 30vw, 240px)';
-  if (digits <= 5) return 'clamp(72px, 22vw, 200px)';
-  return 'clamp(52px, 16vw, 150px)';
+  const length = formatted.length;
+  if (length <= 2) return 'min(57cqi, 40vh)';
+  if (length === 3) return 'min(48cqi, 40vh)';
+  if (length === 4) return 'min(39cqi, 40vh)';
+  if (length === 5) return 'min(31.5cqi, 40vh)';
+  if (length === 6) return 'min(26cqi, 40vh)';
+  return 'min(22cqi, 40vh)';
 }
 
 interface CardNumberProps {
@@ -53,11 +56,12 @@ export function CardNumber({ value, active }: CardNumberProps) {
     <>
       <span
         className="block whitespace-nowrap tabular-nums"
+        data-count-value={formatted}
         style={{
           fontFamily: 'var(--font-geist), sans-serif',
           fontSize: fontSizeFor(formatCount(value)),
           fontWeight: 900,
-          letterSpacing: '-0.06em',
+          letterSpacing: '-0.05em',
           lineHeight: 0.82,
           fontVariantNumeric: 'tabular-nums',
         }}
