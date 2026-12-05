@@ -6,15 +6,20 @@ import { formatCount } from '@/lib/format';
 const COUNT_DELAY_MS = 120;
 const COUNT_DURATION_MS = 900;
 
-/** Width is picked from the digit count so a big number never clips at 390px. */
+/**
+ * Width is picked from the digit count so a big number never clips at 390px.
+ * The coefficients sit ~15% below the numeral's natural container fill: the
+ * figure still dominates its card, but leaves the sentence and meta room to
+ * breathe instead of stacking shoulder to shoulder.
+ */
 function fontSizeFor(formatted: string): string {
   const length = formatted.length;
-  if (length <= 2) return 'min(57cqi, 40vh)';
-  if (length === 3) return 'min(48cqi, 40vh)';
-  if (length === 4) return 'min(39cqi, 40vh)';
-  if (length === 5) return 'min(31.5cqi, 40vh)';
-  if (length === 6) return 'min(26cqi, 40vh)';
-  return 'min(22cqi, 40vh)';
+  if (length <= 2) return 'min(48.5cqi, 40vh)';
+  if (length === 3) return 'min(41cqi, 40vh)';
+  if (length === 4) return 'min(33cqi, 40vh)';
+  if (length === 5) return 'min(27cqi, 40vh)';
+  if (length === 6) return 'min(22cqi, 40vh)';
+  return 'min(18.5cqi, 40vh)';
 }
 
 interface CardNumberProps {

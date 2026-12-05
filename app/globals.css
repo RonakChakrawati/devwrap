@@ -6,6 +6,21 @@
   --text:#F7F6F3; --text-dim:rgba(247,246,243,0.62);
   --accent-1:#FF4D2E; --accent-2:#E8FF5A; --accent-3:#3D5AFE;
   --accent-4:#B69CFF; --accent-5:#5CF2C0;
+  /* The story is a portrait card. On a phone it owns the viewport; on a laptop
+     it is a bounded 9:16 surface centred on the field, and these two tokens are
+     the single source of truth for the card and the progress bar above it. */
+  --story-height: 100dvh;
+  --story-width: 100vw;
+}
+
+@media (min-width: 768px) {
+  :root {
+    /* A laptop gets a bounded portrait card with real air around it: 360x640 at
+       the cap, shrinking only on very short viewports so it never crowds the
+       window edge. Width is derived from height, so the 9:16 ratio is fixed. */
+    --story-height: min(calc(100dvh - 96px), 640px);
+    --story-width: min(calc((100dvh - 96px) * 0.5625), 360px);
+  }
 }
 
 * { box-sizing: border-box; }
@@ -20,6 +35,22 @@ body {
     linear-gradient(to bottom, color-mix(in srgb, var(--contour) 4%, transparent) 1px, transparent 1px);
   background-size:24px 24px;
   font-family:var(--font-geist), sans-serif;
+}
+
+/* The progress meter rides over the card on a phone, where it needs a blurred
+   plate to stay legible against artwork. On a laptop it sits in the gutter above
+   the bounded card, on plain field, so the plate would only be a floating smear. */
+.story-progress {
+  background-color: color-mix(in srgb, var(--field) 72%, transparent);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+@media (min-width: 768px) {
+  .story-progress {
+    background-color: transparent;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
 }
 
 /* The grain sits at z-index 5. Fixed chrome (the story progress bar) renders at

@@ -18,7 +18,7 @@ export function WeekdayBars({ totals }: { totals: number[] }) {
   const peak = bars.reduce((highest, bar) => (bar.height > highest ? bar.height : highest), 0);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-6 flex h-[72px] items-end gap-2 md:h-[96px]" aria-hidden="true">
+    <div className="card-reveal card-reveal-2 mt-7 flex h-[72px] items-end gap-2 md:h-[88px]" aria-hidden="true">
       {bars.map((bar) => (
         <div key={bar.label} className="flex h-full flex-1 flex-col justify-end">
           <div
@@ -39,7 +39,7 @@ export function WeekSplitBar({ totals }: { totals: number[] }) {
   const split = weekSegments(totals);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-7" aria-hidden="true">
+    <div className="card-reveal card-reveal-2 mt-8" aria-hidden="true">
       {/* Widths are shares of the same total and sum to 100%, so the bar is a
           true proportion of the weekend/weekday split, not an approximation. */}
       <div className="flex h-4 w-full">
@@ -60,7 +60,7 @@ export function LanguageBar({ items }: { items: TopItem[] }) {
   const rows = shareRows(items);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-5 flex h-6 w-full" aria-hidden="true">
+    <div className="card-reveal card-reveal-2 mt-7 flex h-6 w-full" aria-hidden="true">
       {rows.map((row, index) => (
         <div
           key={row.label}
@@ -82,7 +82,7 @@ export function RankLadder({ items }: { items: TopItem[] }) {
   const rows = rankRows(items);
 
   return (
-    <div className="mt-5 flex flex-col gap-2.5" aria-hidden="true">
+    <div className="mt-6 flex flex-col gap-3" aria-hidden="true">
       {rows.map((row, index) => (
         <div key={row.label} className="flex items-center gap-3">
           <div

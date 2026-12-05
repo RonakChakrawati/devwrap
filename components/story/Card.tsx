@@ -57,80 +57,88 @@ export function Card({ spec, index, year, active, children }: CardProps) {
       data-register={spec.invert ? 'ink' : 'colour'}
       data-accent={spec.accentIndex + 1}
       aria-label={`${spec.label}, card ${index + 1}`}
-      className={`relative flex h-[100dvh] w-full snap-start flex-col overflow-hidden px-6 pt-24 ${
-        hasBand ? 'pb-0' : 'pb-14'
-      }`}
-      style={style}
+      className="relative flex h-[100dvh] w-full snap-start items-center justify-center"
     >
-      {spec.layout !== 'field' || !spec.calendar ? (
-        <svg
-          className="pointer-events-none absolute inset-0 h-full w-full"
-          viewBox="0 0 100 100"
-          preserveAspectRatio="xMidYMid slice"
-          aria-hidden="true"
-        >
-          <path
-            d={spec.contour}
-            fill="none"
-            stroke="currentColor"
-            strokeWidth={0.3}
-            strokeLinejoin="round"
-            vectorEffect="non-scaling-stroke"
-            opacity={0.14}
-          />
-        </svg>
-      ) : null}
-
-      {/* No z-index here on purpose: the share link raises itself to z-20 to sit
-          above Story's fixed tap zones, which only works while no ancestor opens
-          an earlier stacking context. */}
-      <div data-card-shell="" className="mx-auto flex h-full min-h-0 w-full max-w-[1100px] flex-col">
-        <header className="card-reveal flex items-baseline justify-between gap-4">
-          <span
-            className="font-mono-ui text-[11px] uppercase tracking-[0.24em]"
-            style={{ color: 'var(--card-figure)' }}
-          >
-            {spec.label}
-          </span>
-          <span
-            className="font-mono-ui text-[11px] tracking-[0.18em]"
-            style={{ color: 'var(--card-dim)' }}
-          >
-            {year}
-          </span>
-        </header>
-
-        <div
-          className={`flex min-h-0 flex-1 flex-col ${
-            spec.layout === 'monument' ? 'justify-end' : 'justify-end md:justify-center'
-          } ${hasBand ? 'pb-6' : ''}`}
-        >
-          <div className="min-w-0">{children}</div>
-        </div>
-
-        {hasBand && spec.calendar ? (
-          <aside
-            className="-mx-6 flex min-h-0 w-[calc(100%+48px)] flex-[0_0_28%] items-end"
+      {/* The surface owns the colour. On a phone it is the viewport; on a laptop
+          it is a bounded portrait card floating on the field, so the desktop
+          composition is card-sized instead of a phone layout stretched wide. */}
+      <div
+        data-card-surface=""
+        className={`relative flex h-full w-full flex-col overflow-hidden px-6 pt-24 md:h-[var(--story-height)] md:w-[var(--story-width)] md:rounded-[28px] ${
+          hasBand ? 'pb-0' : 'pb-14'
+        }`}
+        style={style}
+      >
+        {spec.layout !== 'field' || !spec.calendar ? (
+          <svg
+            className="pointer-events-none absolute inset-0 h-full w-full"
+            viewBox="0 0 100 100"
+            preserveAspectRatio="xMidYMid slice"
             aria-hidden="true"
           >
-            <svg
-              className="h-full w-full"
-              viewBox={`0 0 ${spec.calendar.columns} ${spec.calendar.rows}`}
-              preserveAspectRatio="xMidYMax meet"
+            <path
+              d={spec.contour}
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={0.3}
+              strokeLinejoin="round"
+              vectorEffect="non-scaling-stroke"
+              opacity={0.14}
+            />
+          </svg>
+        ) : null}
+
+        {/* No z-index here on purpose: the share link raises itself to z-20 to sit
+            above Story's fixed tap zones, which only works while no ancestor opens
+            an earlier stacking context. */}
+        <div data-card-shell="" className="mx-auto flex h-full min-h-0 w-full flex-col">
+          <header className="card-reveal flex items-baseline justify-between gap-4">
+            <span
+              className="font-mono-ui text-[11px] uppercase tracking-[0.24em]"
               style={{ color: 'var(--card-figure)' }}
+            >
+              {spec.label}
+            </span>
+            <span
+              className="font-mono-ui text-[11px] tracking-[0.18em]"
+              style={{ color: 'var(--card-dim)' }}
+            >
+              {year}
+            </span>
+          </header>
+
+          <div
+            className={`flex min-h-0 flex-1 flex-col ${
+              spec.layout === 'monument' ? 'justify-end' : 'justify-end md:justify-center'
+            } ${hasBand ? 'pb-6' : ''}`}
+          >
+            <div className="min-w-0">{children}</div>
+          </div>
+
+          {hasBand && spec.calendar ? (
+            <aside
+              className="-mx-6 flex min-h-0 w-[calc(100%+48px)] flex-[0_0_28%] items-end"
               aria-hidden="true"
             >
-              {spec.calendar.paths.map((path, bucket) => (
-                <path
-                  key={bucket}
-                  d={path}
-                  fill="currentColor"
-                  opacity={[0.16, 0.36, 0.82][bucket] ?? 1}
-                />
-              ))}
-            </svg>
-          </aside>
-        ) : null}
+              <svg
+                className="h-full w-full"
+                viewBox={`0 0 ${spec.calendar.columns} ${spec.calendar.rows}`}
+                preserveAspectRatio="xMidYMax meet"
+                style={{ color: 'var(--card-figure)' }}
+                aria-hidden="true"
+              >
+                {spec.calendar.paths.map((path, bucket) => (
+                  <path
+                    key={bucket}
+                    d={path}
+                    fill="currentColor"
+                    opacity={[0.16, 0.36, 0.82][bucket] ?? 1}
+                  />
+                ))}
+              </svg>
+            </aside>
+          ) : null}
+        </div>
       </div>
     </section>
   );

@@ -277,20 +277,22 @@ const kentChecks: Check[] = [
       const luminance = (color) => 0.2126*channel(color.r) + 0.7152*channel(color.g) + 0.0722*channel(color.b);
       const contrast = (a, b) => { const la = luminance(a), lb = luminance(b); return (Math.max(la,lb)+0.05)/(Math.min(la,lb)+0.05); };
       return [...document.querySelectorAll('section[aria-label]')].map((card, index) => {
+        const surface = card.querySelector('[data-card-surface]');
+        if (!surface) return { index, register: '', accent: '', figure: 0, body: 0, meta: 0 };
         const probe = document.createElement('span');
-        card.appendChild(probe);
+        surface.appendChild(probe);
         probe.style.color = 'var(--card-figure)';
         const figure = parse(getComputedStyle(probe).color);
         probe.style.color = 'var(--card-dim)';
         const dim = parse(getComputedStyle(probe).color);
         probe.remove();
-        const ground = parse(getComputedStyle(card).backgroundColor);
-        const ink = parse(getComputedStyle(card).color);
+        const ground = parse(getComputedStyle(surface).backgroundColor);
+        const ink = parse(getComputedStyle(surface).color);
         const resolvedDim = dim && ground && dim.a < 1 ? composite(dim, ground) : dim;
         return {
           index,
           register: card.getAttribute('data-register') || '',
-          accent: getComputedStyle(card).getPropertyValue('--card-accent').trim(),
+          accent: getComputedStyle(surface).getPropertyValue('--card-accent').trim(),
           figure: figure && ground ? contrast(figure, ground) : 0,
           body: ink && ground ? contrast(ink, ground) : 0,
           meta: resolvedDim && ground ? contrast(resolvedDim, ground) : 0,
@@ -315,17 +317,19 @@ const kentChecks: Check[] = [
 ];
 
 const desktopChecks: Check[] = [
-  check('1440 desktop: header, centred column, numeral, flush band, no overflow', async () => {
+  check('1440 desktop: centred portrait card, header, numeral, flush band, no overflow', async () => {
     await page?.send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
     try {
       await goto('/w/2025/github/kentcdodds');
       const found = await page?.evaluate<boolean>(`(() => { const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions')); if(!card) return false; card.scrollIntoView({block:'start'}); return true; })()`);
       assert(found === true, 'Total contributions card not found at 1440');
       await new Promise((resolve) => setTimeout(resolve, 250));
-      const data = await page?.evaluate<{ headerGap: number; shellOffset: number; fontSize: number; bandGap: number | null; scrollWidth: number; inner: number } | null>(`(() => {
+      const data = await page?.evaluate<{ surfaceWidth: number; surfaceHeight: number; surfaceOffset: number; verticalGap: number; heightError: number; headerGap: number; shellOffset: number; fontSize: number; bandGap: number | null; meterOffset: number | null; meterWidthDiff: number | null; meterGap: number | null; meterBackground: string | null; scrollWidth: number; inner: number } | null>(`(() => {
         const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions'));
         if(!card) return null;
-        const r=card.getBoundingClientRect();
+        const surface=card.querySelector('[data-card-surface]');
+        if(!surface) return null;
+        const r=surface.getBoundingClientRect();
         const header=card.querySelector('header');
         const shell=card.querySelector('[data-card-shell]');
         const number=card.querySelector('[data-count-value]');
@@ -334,20 +338,48 @@ const desktopChecks: Check[] = [
         const hr=header.getBoundingClientRect();
         const sr=shell.getBoundingClientRect();
         const br=band?band.getBoundingClientRect():null;
+        // The progress meter is fixed chrome, so it must follow the card rather
+        // than the window on a laptop.
+        const segment=document.querySelector('[data-progress-segment]');
+        const meter=segment?segment.parentElement:null;
+        const mr=meter?meter.getBoundingClientRect():null;
         return {
+          surfaceWidth:r.width,
+          surfaceHeight:r.height,
+          surfaceOffset:Math.abs((r.left+r.width/2)-innerWidth/2),
+          verticalGap:Math.abs((r.top+r.height/2)-innerHeight/2),
+          heightError:Math.abs(r.height-Math.min(innerHeight-96,640)),
           headerGap:hr.top-r.top,
           shellOffset:Math.abs((sr.left+sr.width/2)-(r.left+r.width/2)),
           fontSize:parseFloat(getComputedStyle(number).fontSize),
           bandGap:br?Math.abs(r.bottom-br.bottom):null,
+          meterOffset:mr?Math.abs(mr.left-r.left):null,
+          meterWidthDiff:mr?Math.abs(mr.width-r.width):null,
+          meterGap:mr?Math.round(r.top-(mr.top+mr.height)):null,
+          meterBackground:meter?getComputedStyle(meter).backgroundColor:null,
           scrollWidth:document.documentElement.scrollWidth,
           inner:innerWidth,
         };
       })()`);
       assert(data !== null && data !== undefined, 'Desktop metrics unavailable');
+      // The card is deliberately small on a laptop: 360x640 at the cap, so the
+      // field around it reads as composition rather than dead space.
+      assert(data.surfaceWidth >= 340 && data.surfaceWidth <= 380, `portrait card is ${data.surfaceWidth.toFixed(1)}px wide`);
+      assert(data.heightError <= 2, `portrait card height is ${data.heightError.toFixed(1)}px off the 640px cap`);
+      assert(data.surfaceOffset <= 1, `portrait card off-centre horizontally by ${data.surfaceOffset.toFixed(1)}px`);
+      assert(data.verticalGap <= 1, `portrait card off-centre vertically by ${data.verticalGap.toFixed(1)}px`);
       assert(data.headerGap <= 160, `header sits ${data.headerGap.toFixed(1)}px below the card top`);
       assert(data.shellOffset <= 2, `content column off-centre by ${data.shellOffset.toFixed(1)}px`);
-      assert(data.fontSize >= 300, `numeral ${data.fontSize.toFixed(1)}px is under 300px`);
+      // 5,047 is five glyphs; 27cqi of the 312px content column is ~84px. The band
+      // keeps the figure dominant without crowding the sentence beneath it.
+      assert(data.fontSize >= 78 && data.fontSize <= 96, `numeral ${data.fontSize.toFixed(1)}px is outside the 78-96px band`);
       assert(data.bandGap !== null && data.bandGap <= 4, `band ${data.bandGap?.toFixed(1) ?? 'missing'}px from the card bottom`);
+      // A meter floating at the top of the window would read as stray chrome; it
+      // belongs in the gutter above the card, with no translucent plate on the field.
+      assert(data.meterOffset !== null && data.meterOffset <= 1, `progress meter off the card edge by ${data.meterOffset?.toFixed(1) ?? 'n/a'}px`);
+      assert(data.meterWidthDiff !== null && data.meterWidthDiff <= 1, `progress meter ${data.meterWidthDiff?.toFixed(1) ?? 'n/a'}px off the card width`);
+      assert(data.meterGap !== null && data.meterGap >= 10 && data.meterGap <= 20, `progress meter sits ${data.meterGap ?? 'n/a'}px above the card`);
+      assert(data.meterBackground === 'rgba(0, 0, 0, 0)', `progress meter has a plate on the field: ${data.meterBackground ?? 'n/a'}`);
       assert(data.scrollWidth <= data.inner, `horizontal overflow ${data.scrollWidth} > ${data.inner}`);
     } finally {
       await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

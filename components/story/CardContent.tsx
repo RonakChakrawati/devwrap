@@ -13,7 +13,7 @@ interface CardContentProps {
 function AccentRule() {
   return (
     <div
-      className="card-reveal mb-5 h-[3px] w-12"
+      className="card-reveal mb-6 h-[3px] w-12"
       style={{ backgroundColor: 'var(--card-figure)' }}
     />
   );
@@ -22,7 +22,7 @@ function AccentRule() {
 function MetaRow({ children }: { children: ReactNode }) {
   return (
     <div
-      className="card-reveal card-reveal-3 mt-6 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[10px] uppercase tracking-[0.18em]"
+      className="card-reveal card-reveal-3 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[10px] uppercase tracking-[0.18em]"
       style={{ color: 'var(--card-dim)' }}
     >
       {children}
@@ -68,13 +68,13 @@ export function CardContent({ spec, view, active }: CardContentProps) {
                 fontWeight: 900,
                 letterSpacing: '-0.05em',
                 lineHeight: 0.82,
-                fontSize: 'min(25cqi, 30vh)',
+                fontSize: 'min(22cqi, 30vh)',
               }}
             >
               {label}
             </div>
           </div>
-          <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+          <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
             Your first contribution of the year.
           </p>
           <MetaRow>
@@ -92,7 +92,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
         <h2 className="card-reveal max-w-[12ch] text-[clamp(48px,13vw,104px)] font-black leading-[0.88] tracking-[-0.04em]">
           {view.archetype.title}
         </h2>
-        <p className="card-reveal card-reveal-2 mt-5 max-w-[30ch] text-[17px] leading-[1.35]">
+        <p className="card-reveal card-reveal-2 mt-7 max-w-[30ch] text-[17px] leading-[1.4]">
           {view.archetype.line}
         </p>
         <MetaRow>
@@ -107,7 +107,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <AccentRule />
         <Figure value={view.stats.longestStreak} active={active} />
-        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
           {formatCount(view.stats.longestStreak)} days in a row without breaking the chain.
         </p>
         <MetaRow>
@@ -124,7 +124,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       return (
         <div>
           <AccentRule />
-          <div className="grid items-start gap-6 md:grid-cols-2">
+          <div className="grid items-start gap-7">
             <div className="@container min-w-0">
               <CardNumber value={top.value} active={active} />
             </div>
@@ -149,7 +149,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       return (
         <div>
           <AccentRule />
-          <div className="grid items-start gap-6 md:grid-cols-2">
+          <div className="grid items-start gap-7">
             <div className="@container min-w-0">
               <CardNumber value={top.value} active={active} />
             </div>
@@ -213,7 +213,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <AccentRule />
         <Figure value={view.stats.weekdayTotals[busiest] ?? 0} active={active} />
-        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
           {days[busiest] ?? ''} is your busiest day.
         </p>
         <WeekdayBars totals={view.stats.weekdayTotals} />
@@ -240,7 +240,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             className="block whitespace-nowrap tabular-nums"
             style={{
               fontFamily: 'var(--font-geist), sans-serif',
-              fontSize: 'min(38cqi, 34vh)',
+              fontSize: 'min(32.5cqi, 34vh)',
               fontWeight: 900,
               letterSpacing: '-0.05em',
               lineHeight: 0.82,
@@ -251,7 +251,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
           </span>
           <span className="sr-only">{percent} percent</span>
         </div>
-        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
           of your contributions landed on a Saturday or Sunday.
         </p>
         <WeekSplitBar totals={week} />
@@ -268,7 +268,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <AccentRule />
         <Figure value={view.total} active={active} />
-        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
           Every commit, pull request, review and issue GitHub counted for you.
         </p>
         <MetaRow>
@@ -292,7 +292,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             className="card-reveal"
             style={{
               fontFamily: 'var(--font-geist), sans-serif',
-              fontSize: 'min(39cqi, 40vh)',
+              fontSize: 'min(33cqi, 40vh)',
               fontWeight: 900,
               letterSpacing: '-0.05em',
               lineHeight: 0.82,
@@ -301,7 +301,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             {view.year}
           </div>
         </div>
-        <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
           That is the year. Take it with you.
         </p>
         <MetaRow>
@@ -338,7 +338,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       >
         —
       </span>
-      <p className="card-reveal card-reveal-2 mt-6 max-w-[32ch] text-[17px] leading-[1.35]">
+      <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
         This card is not wired yet.
       </p>
       <MetaRow>
