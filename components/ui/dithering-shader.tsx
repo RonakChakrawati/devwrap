@@ -54,11 +54,13 @@ export function DitheringShader({
     const canvas = canvasRef.current;
     if (!canvas) return;
 
-    const ctx = canvas.getContext("2d", { alpha: false });
+    const ctx = canvas.getContext("2d");
     if (!ctx) return;
 
     const dpr = window.devicePixelRatio || 1;
     const { width, height } = dimensions;
+    if (width === 0 || height === 0) return;
+
     canvas.width = width * dpr;
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
@@ -73,8 +75,8 @@ export function DitheringShader({
       if (startTime === null) startTime = now;
       const elapsed = (now - startTime) / 1000;
 
-      ctx.fillStyle = colorBack;
-      ctx.fillRect(0, 0, width, height);
+      // Clear each frame so dots don't accumulate on a transparent canvas
+      ctx.clearRect(0, 0, width, height);
 
       const cols = Math.ceil(width / pxSize);
       const rows = Math.ceil(height / pxSize);
@@ -113,15 +115,17 @@ export function DitheringShader({
     return () => {
       if (frame) cancelAnimationFrame(frame);
     };
-  }, [shape, type, colorBack, colorFront, pxSize, speed, dimensions.width, dimensions.height]);
+  }, [shape, type, colorFront, pxSize, speed, dimensions.width, dimensions.height]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     const update = () => {
+      const parent = canvas.parentElement;
+      if (!parent) return;
       setDimensions({
-        width: canvas.parentElement?.clientWidth || 0,
-        height: canvas.parentElement?.clientHeight || 0,
+        width: parent.clientWidth,
+        height: parent.clientHeight,
       });
     };
     update();

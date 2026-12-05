@@ -94,11 +94,11 @@ export function Card({ spec, index, year, period, avatarUrl, active, children }:
                   />
                 </svg>
                 <DitheringShader
-                  className="absolute inset-0 -z-10 pointer-events-none"
+                  className="absolute inset-0 pointer-events-none"
                   shape="wave"
                   type="8x8"
                   colorBack="transparent"
-                  colorFront={`color-mix(in srgb, var(--card-accent) 35%, transparent)`}
+                  colorFront={`color-mix(in srgb, var(--card-accent) 50%, transparent)`}
                   pxSize={3}
                   speed={0.5}
                 />
