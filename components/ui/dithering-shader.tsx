@@ -15,29 +15,11 @@ interface DitheringShaderProps {
   className?: string;
 }
 
-const DITHER_MATRICES: Record<DitheringType, number[][]> = {
-  "2x2": [
-    [0, 2],
-    [3, 1],
-  ],
-  "4x4": [
-    [0, 8, 2, 10],
-    [12, 4, 14, 6],
-    [3, 11, 1, 9],
-    [15, 7, 13, 5],
-  ],
-  "8x8": [
-    [0, 48, 12, 60, 3, 51, 15, 63],
-    [32, 16, 44, 28, 35, 19, 47, 31],
-    [8, 56, 4, 52, 11, 59, 7, 55],
-    [40, 24, 36, 20, 43, 27, 39, 23],
-    [2, 50, 14, 62, 1, 49, 13, 61],
-    [34, 18, 46, 30, 33, 17, 45, 29],
-    [10, 58, 6, 54, 9, 57, 5, 53],
-    [42, 26, 38, 22, 41, 25, 37, 21],
-  ],
-};
-
+/**
+ * Smooth animated wave without the dithering grid. Horizontal bands undulate
+ * up and down across the canvas, creating a flowing look instead of speckled
+ * dots that look like divided white parts.
+ */
 export function DitheringShader({
   shape = "wave",
   type = "8x8",
@@ -65,9 +47,6 @@ export function DitheringShader({
     canvas.height = height * dpr;
     ctx.scale(dpr, dpr);
 
-    const matrix: number[][] = DITHER_MATRICES[type] ?? DITHER_MATRICES["8x8"];
-    const matrixSize = type === "8x8" ? 8 : type === "4x4" ? 4 : 2;
-
     let frame = 0;
     let startTime: number | null = null;
 
@@ -75,36 +54,39 @@ export function DitheringShader({
       if (startTime === null) startTime = now;
       const elapsed = (now - startTime) / 1000;
 
-      // Clear each frame so dots don't accumulate on a transparent canvas
+      // Clear each frame
       ctx.clearRect(0, 0, width, height);
 
-      const cols = Math.ceil(width / pxSize);
-      const rows = Math.ceil(height / pxSize);
+      // Base fill (background color)
+      ctx.fillStyle = colorBack;
+      ctx.fillRect(0, 0, width, height);
+
+      // Draw smooth undulating bands
+      const bandCount = 6;
+      const bandHeight = height / bandCount;
 
       ctx.fillStyle = colorFront;
 
-      for (let row = 0; row < rows; row++) {
-        for (let col = 0; col < cols; col++) {
-          const mx = col % matrixSize;
-          const my = row % matrixSize;
-          const threshold = matrix[my]![mx]! / 63;
+      for (let i = 0; i < bandCount; i++) {
+        const centerY = i * bandHeight + bandHeight / 2;
+        const offset = Math.sin(elapsed * speed + i * 1.5) * 20;
+        const top = centerY + offset - bandHeight / 3;
+        const bottom = centerY + offset + bandHeight / 3;
 
-          let noise = 0;
-          if (shape === "wave") {
-            noise = Math.sin((col * pxSize) * 0.02 + elapsed * speed * 2) * 0.5 + 0.5;
-          } else if (shape === "circle") {
-            const cx = width / 2;
-            const cy = height / 2;
-            const dist = Math.sqrt(Math.pow(col * pxSize - cx, 2) + Math.pow(row * pxSize - cy, 2));
-            noise = Math.sin(dist * 0.01 + elapsed * speed) * 0.5 + 0.5;
-          } else {
-            noise = Math.sin(row * pxSize * 0.02 + elapsed * speed) * 0.5 + 0.5;
-          }
-
-          if (noise > threshold) {
-            ctx.fillRect(col * pxSize, row * pxSize, pxSize, pxSize);
-          }
+        ctx.beginPath();
+        ctx.moveTo(0, top);
+        // Smooth curve across the width using control points
+        for (let x = 0; x <= width; x += 40) {
+          const wave = Math.sin(x * 0.01 + elapsed * speed + i) * 8;
+          ctx.lineTo(x, top + wave);
         }
+        ctx.lineTo(width, bottom);
+        for (let x = width; x >= 0; x -= 40) {
+          const wave = Math.sin(x * 0.01 + elapsed * speed + i) * 8;
+          ctx.lineTo(x, bottom + wave);
+        }
+        ctx.closePath();
+        ctx.fill();
       }
 
       frame = requestAnimationFrame(draw);

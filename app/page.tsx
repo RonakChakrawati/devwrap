@@ -25,10 +25,8 @@ export default async function HomePage({ searchParams }: {
       <DitheringShader
         className="absolute inset-x-0 bottom-0 h-[50vh] pointer-events-none z-[1]"
         shape="wave"
-        type="8x8"
         colorBack="transparent"
-        colorFront={`color-mix(in srgb, var(--accent-1) 80%, transparent)`}
-        pxSize={4}
+        colorFront={`color-mix(in srgb, var(--accent-1) 35%, transparent)`}
         speed={0.5}
       />
 
