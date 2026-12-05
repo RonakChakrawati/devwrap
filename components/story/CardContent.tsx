@@ -75,7 +75,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             </div>
           </div>
           <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
-            Your first contribution of the year.
+            Your first contribution of the last 365 days.
           </p>
           <MetaRow>
             <span>{formatCount(view.stats.activeDays)} active days in the last 365 days</span>
@@ -89,7 +89,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
     return (
       <div>
         <AccentRule />
-        <h2 className="card-reveal max-w-[12ch] text-[clamp(48px,13vw,104px)] font-black leading-[0.88] tracking-[-0.04em] story:text-[calc(104*var(--card-unit))]">
+        <h2 className="card-reveal max-w-[14ch] text-[clamp(32px,8vw,72px)] font-black leading-[0.9] tracking-[-0.04em] story:text-[calc(72*var(--card-unit))]">
           {view.archetype.title}
         </h2>
         <p className="card-reveal card-reveal-2 mt-7 max-w-[30ch] text-[17px] leading-[1.4] story:mt-[calc(28*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
