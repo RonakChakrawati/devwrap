@@ -1,5 +1,6 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { CardSpec } from '@/lib/story-cards';
+import { DitheringShader } from '@/components/ui/dithering-shader';
 
 interface CardProps {
   spec: CardSpec;
@@ -92,13 +93,14 @@ export function Card({ spec, index, year, period, avatarUrl, active, children }:
                     opacity={0.14}
                   />
                 </svg>
-                <div
+                <DitheringShader
                   className="absolute inset-0 -z-10 pointer-events-none"
-                  style={{
-                    background: 'radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--card-accent) 10%, transparent) 0%, transparent 55%)',
-                    opacity: 0.45,
-                  }}
-                  aria-hidden="true"
+                  shape="wave"
+                  type="8x8"
+                  colorBack="transparent"
+                  colorFront={`color-mix(in srgb, var(--card-accent) 35%, transparent)`}
+                  pxSize={3}
+                  speed={0.5}
                 />
               </>
             ) : null}
