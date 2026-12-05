@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { DitheringShader } from '@/components/ui/dithering-shader';
 
 export const dynamic = 'force-dynamic';
 
@@ -20,13 +21,23 @@ export default async function HomePage({ searchParams }: {
     : null;
 
   return (
-    <main className="flex min-h-[100dvh] flex-col justify-between px-6 pb-14 pt-24">
-      <header className="font-mono-ui flex items-baseline justify-between text-[11px] uppercase tracking-[0.24em]">
+    <main className="relative flex min-h-[100dvh] flex-col justify-between px-6 pb-14 pt-24 overflow-hidden">
+      <DitheringShader
+        className="absolute inset-x-0 bottom-0 h-[40vh] pointer-events-none -z-10"
+        shape="wave"
+        type="8x8"
+        colorBack="transparent"
+        colorFront={`color-mix(in srgb, var(--accent-1) 25%, transparent)`}
+        pxSize={4}
+        speed={0.5}
+      />
+
+      <header className="relative z-10 font-mono-ui flex items-baseline justify-between text-[11px] uppercase tracking-[0.24em]">
         <span className="text-[var(--accent-1)]">DEVWRAP</span>
         <span className="text-[var(--text-dim)]">LAST 365 DAYS</span>
       </header>
 
-      <div className="mx-auto w-full max-w-[1100px]">
+      <div className="relative z-10 mx-auto w-full max-w-[1100px]">
         <div className="mb-5 h-[3px] w-12 bg-[var(--accent-1)]" />
         <h1 className="text-[clamp(40px,11vw,88px)] font-black leading-[0.9] tracking-[-0.04em]">
           Your year, in code.
