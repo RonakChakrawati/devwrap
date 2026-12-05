@@ -107,7 +107,7 @@ export function Card({ spec, index, year, period, active, children }: CardProps)
               className="font-mono-ui text-[11px] tracking-[0.18em] story:text-[calc(11*var(--card-unit))]"
               style={{ color: 'var(--card-dim)' }}
             >
-              {`${new Date(period.start).toISOString().slice(0, 7)}–${new Date(period.end).toISOString().slice(0, 7)}`}
+              {'last 365 days'}
             </span>
           </header>
 

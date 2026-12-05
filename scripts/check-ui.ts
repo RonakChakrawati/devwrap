@@ -246,7 +246,7 @@ const kentChecks: Check[] = [
     assert(data.inversions[3] === 'true' && data.inversions[7] === 'true' && data.inversions.filter((value) => value === 'true').length === 2, JSON.stringify(data.inversions));
     assert(data.registers.every((register, index) => register === (index % 4 === 3 ? 'ink' : 'colour')), JSON.stringify(data.registers));
     const shareText = data.shareText.toLowerCase();
-    assert(['kentcdodds', 'that is the period. take it with you.'].every((text) => shareText.includes(text.toLowerCase())), 'share card copy or identity missing');
+    assert(['kentcdodds', 'contributions from the last 365 days.'].every((text) => shareText.includes(text.toLowerCase())), 'share card copy or identity missing');
     assert(data.href === '/api/share/github/kentcdodds' && data.download === 'devwrap-kentcdodds-rolling.png', JSON.stringify(data));
 
     // The share link lives on the last card, so bring it into view before any

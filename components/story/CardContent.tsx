@@ -298,11 +298,11 @@ export function CardContent({ spec, view, active }: CardContentProps) {
               lineHeight: 0.82,
             }}
           >
-            {`${new Date(view.period.start).toISOString().slice(0, 7)}–${new Date(view.period.end).toISOString().slice(0, 7)}`}
+            {'last 365 days'}
           </div>
         </div>
         <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
-          That is the period. Take it with you.
+          Contributions from the last 365 days.
         </p>
         <MetaRow>
           <span>{view.displayName ? `${view.displayName} · @${view.handle}` : `@${view.handle}`}</span>
