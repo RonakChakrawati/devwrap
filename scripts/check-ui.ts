@@ -314,6 +314,28 @@ const kentChecks: Check[] = [
     assert(data?.snap === 'none' && data.number === '5,047', JSON.stringify(data));
     await page?.send('Emulation.setEmulatedMedia', { features: [] });
   }),
+  check('phone card stays full-bleed so the bounded desktop surface cannot leak down', async () => {
+    // The laptop card is a bounded 360x640 portrait. On a phone the same markup
+    // must still fill the viewport: this is the guard that keeps the desktop
+    // tokens from shrinking the layout the phone design was approved on.
+    await goto('/w/2025/github/kentcdodds');
+    const rows = await page?.evaluate<Array<{ width: number; height: number; innerWidth: number; innerHeight: number; overflow: number }> | null>(`(() => {
+      const cards=[...document.querySelectorAll('section[aria-label]')];
+      if(cards.length===0) return null;
+      return cards.map((card) => {
+        const surface=card.querySelector('[data-card-surface]');
+        if(!surface) return null;
+        const r=surface.getBoundingClientRect();
+        return {width:Math.round(r.width),height:Math.round(r.height),innerWidth:innerWidth,innerHeight:innerHeight,overflow:document.documentElement.scrollWidth-innerWidth};
+      });
+    })()`);
+    assert(Array.isArray(rows) && rows.length === 10, `probed ${rows?.length ?? 0} cards, expected 10`);
+    for (const row of rows) {
+      assert(Math.abs(row.width - row.innerWidth) <= 1, `phone card is ${row.width}px wide in a ${row.innerWidth}px viewport`);
+      assert(Math.abs(row.height - row.innerHeight) <= 1, `phone card is ${row.height}px tall in a ${row.innerHeight}px viewport`);
+      assert(row.overflow <= 0, `horizontal overflow ${row.overflow}px on a phone`);
+    }
+  }),
 ];
 
 const desktopChecks: Check[] = [
@@ -385,13 +407,61 @@ const desktopChecks: Check[] = [
       await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     }
   }),
+  check('1366x660 laptop: no card content reaches the header or the calendar band', async () => {
+    // The card shrinks with viewport height, so a short laptop window is where a
+    // fixed-pixel interior used to overrun the header and the band. Every card is
+    // probed here: the densest one (rhythm) collides first, but nothing may touch
+    // either edge at any size.
+    await page?.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 660, deviceScaleFactor: 1, mobile: false });
+    try {
+      await goto('/w/2025/github/kentcdodds');
+      const rows = await page?.evaluate<Array<{ label: string; width: number; height: number; headerClearance: number; bandClearance: number; overflow: number }> | null>(`(() => {
+        const cards=[...document.querySelectorAll('section[aria-label]')];
+        if(cards.length===0) return null;
+        const rows=[];
+        for(const card of cards){
+          const surface=card.querySelector('[data-card-surface]');
+          const header=card.querySelector('header');
+          if(!surface||!header) return null;
+          const area=header.nextElementSibling;
+          const content=area?area.firstElementChild:null;
+          if(!content) return null;
+          const sr=surface.getBoundingClientRect();
+          const hr=header.getBoundingClientRect();
+          const cr=content.getBoundingClientRect();
+          const band=card.querySelector('aside');
+          const bandTop=band?band.getBoundingClientRect().top:sr.bottom;
+          rows.push({
+            label:(card.getAttribute('aria-label')||'').split(', card')[0],
+            width:Math.round(sr.width),
+            height:Math.round(sr.height),
+            headerClearance:Math.round(cr.top-hr.bottom),
+            bandClearance:Math.round(bandTop-cr.bottom),
+            overflow:document.documentElement.scrollWidth-innerWidth,
+          });
+        }
+        return rows;
+      })()`);
+      assert(Array.isArray(rows) && rows.length === 10, `probed ${rows?.length ?? 0} cards, expected 10`);
+      const expectedHeight = Math.min(660 - 96, 640);
+      for (const row of rows) {
+        assert(row.headerClearance >= 2, `${row.label}: content sits ${row.headerClearance}px from the header on a 660px-tall window`);
+        assert(row.bandClearance >= 2, `${row.label}: content sits ${row.bandClearance}px from the card bottom`);
+        assert(Math.abs(row.height - expectedHeight) <= 2, `${row.label}: card is ${row.height}px tall, expected ${expectedHeight}`);
+        assert(Math.abs(row.width / row.height - 0.5625) <= 0.01, `${row.label}: card ${row.width}x${row.height} is not 9:16`);
+        assert(row.overflow <= 0, `${row.label}: horizontal overflow ${row.overflow}px`);
+      }
+    } finally {
+      await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+    }
+  }),
 ];
 
 const sections: Section[] = [
   { name: 'Landing', checks: landingChecks },
   { name: '2007 fixture', checks: closedChecks },
   { name: '2025 fixture', checks: kentChecks },
-  { name: '1440 desktop', checks: desktopChecks },
+  { name: 'Desktop', checks: desktopChecks },
   { name: 'Share image and metadata', checks: [
     check('share image response and PNG dimensions', async () => {
       const response = await fetch(new URL('/api/share/github/kentcdodds?year=2025', baseUrl));

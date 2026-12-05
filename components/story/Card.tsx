@@ -61,11 +61,14 @@ export function Card({ spec, index, year, active, children }: CardProps) {
     >
       {/* The surface owns the colour. On a phone it is the viewport; on a laptop
           it is a bounded portrait card floating on the field, so the desktop
-          composition is card-sized instead of a phone layout stretched wide. */}
+          composition is card-sized instead of a phone layout stretched wide.
+          The desktop top inset is 72 design px rather than the phone's 96: at
+          640px tall the calendar band already takes 28% of the card, and 96px
+          of air above an 11px label pushed the densest card into the header. */}
       <div
         data-card-surface=""
-        className={`relative flex h-full w-full flex-col overflow-hidden px-6 pt-24 md:h-[var(--story-height)] md:w-[var(--story-width)] md:rounded-[28px] ${
-          hasBand ? 'pb-0' : 'pb-14'
+        className={`relative flex h-full w-full flex-col overflow-hidden px-6 pt-24 story:h-[var(--story-height)] story:w-[var(--story-width)] story:rounded-[calc(28*var(--card-unit))] story:px-[calc(24*var(--card-unit))] story:pt-[calc(72*var(--card-unit))] ${
+          hasBand ? 'pb-0' : 'pb-14 story:pb-[calc(56*var(--card-unit))]'
         }`}
         style={style}
       >
@@ -92,15 +95,15 @@ export function Card({ spec, index, year, active, children }: CardProps) {
             above Story's fixed tap zones, which only works while no ancestor opens
             an earlier stacking context. */}
         <div data-card-shell="" className="mx-auto flex h-full min-h-0 w-full flex-col">
-          <header className="card-reveal flex items-baseline justify-between gap-4">
+          <header className="card-reveal flex items-baseline justify-between gap-4 story:mb-[calc(8*var(--card-unit))]">
             <span
-              className="font-mono-ui text-[11px] uppercase tracking-[0.24em]"
+              className="font-mono-ui text-[11px] uppercase tracking-[0.24em] story:text-[calc(11*var(--card-unit))]"
               style={{ color: 'var(--card-figure)' }}
             >
               {spec.label}
             </span>
             <span
-              className="font-mono-ui text-[11px] tracking-[0.18em]"
+              className="font-mono-ui text-[11px] tracking-[0.18em] story:text-[calc(11*var(--card-unit))]"
               style={{ color: 'var(--card-dim)' }}
             >
               {year}
@@ -109,15 +112,15 @@ export function Card({ spec, index, year, active, children }: CardProps) {
 
           <div
             className={`flex min-h-0 flex-1 flex-col ${
-              spec.layout === 'monument' ? 'justify-end' : 'justify-end md:justify-center'
-            } ${hasBand ? 'pb-6' : ''}`}
+              spec.layout === 'monument' ? 'justify-end' : 'justify-end story:justify-center'
+            } ${hasBand ? 'pb-6 story:pb-[calc(24*var(--card-unit))]' : ''}`}
           >
             <div className="min-w-0">{children}</div>
           </div>
 
           {hasBand && spec.calendar ? (
             <aside
-              className="-mx-6 flex min-h-0 w-[calc(100%+48px)] flex-[0_0_28%] items-end"
+              className="-mx-6 flex min-h-0 w-[calc(100%+48px)] flex-[0_0_28%] items-end story:-mx-[calc(24*var(--card-unit))] story:w-[calc(100%+48*var(--card-unit))] story:flex-[0_0_24%]"
               aria-hidden="true"
             >
               <svg

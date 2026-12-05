@@ -90,10 +90,10 @@ export function Story({ view }: { view: StoryView }) {
           window: on a phone it overlays the card's top edge, on a laptop it sits
           in the gutter just above the bounded card. */}
       <div
-        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center pt-[max(12px,env(safe-area-inset-top))] md:top-[calc((100dvh-var(--story-height))/2-16px)] md:pt-0"
+        className="pointer-events-none fixed inset-x-0 top-0 z-20 flex justify-center pt-[max(12px,env(safe-area-inset-top))] story:top-[calc((100dvh-var(--story-height))/2-16px)] story:pt-0"
         aria-hidden="true"
       >
-        <div className="story-progress flex w-full gap-1.5 px-4 pb-2 md:w-[var(--story-width)] md:px-0 md:pb-0">
+        <div className="story-progress flex w-full gap-1.5 px-4 pb-2 story:w-[var(--story-width)] story:px-0 story:pb-0">
           {view.cards.map((spec, cardIndex) => (
             <span
               key={spec.kind}

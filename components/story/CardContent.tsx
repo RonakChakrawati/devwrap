@@ -13,7 +13,7 @@ interface CardContentProps {
 function AccentRule() {
   return (
     <div
-      className="card-reveal mb-6 h-[3px] w-12"
+      className="card-reveal mb-6 h-[3px] w-12 story:mb-[calc(24*var(--card-unit))] story:h-[calc(3*var(--card-unit))] story:w-[calc(48*var(--card-unit))]"
       style={{ backgroundColor: 'var(--card-figure)' }}
     />
   );
@@ -22,7 +22,7 @@ function AccentRule() {
 function MetaRow({ children }: { children: ReactNode }) {
   return (
     <div
-      className="card-reveal card-reveal-3 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[10px] uppercase tracking-[0.18em]"
+      className="card-reveal card-reveal-3 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[10px] uppercase tracking-[0.18em] story:mt-[calc(32*var(--card-unit))] story:gap-x-[calc(16*var(--card-unit))] story:gap-y-[calc(8*var(--card-unit))] story:text-[calc(10*var(--card-unit))]"
       style={{ color: 'var(--card-dim)' }}
     >
       {children}
@@ -74,7 +74,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
               {label}
             </div>
           </div>
-          <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+          <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
             Your first contribution of the year.
           </p>
           <MetaRow>
@@ -89,10 +89,10 @@ export function CardContent({ spec, view, active }: CardContentProps) {
     return (
       <div>
         <AccentRule />
-        <h2 className="card-reveal max-w-[12ch] text-[clamp(48px,13vw,104px)] font-black leading-[0.88] tracking-[-0.04em]">
+        <h2 className="card-reveal max-w-[12ch] text-[clamp(48px,13vw,104px)] font-black leading-[0.88] tracking-[-0.04em] story:text-[calc(104*var(--card-unit))]">
           {view.archetype.title}
         </h2>
-        <p className="card-reveal card-reveal-2 mt-7 max-w-[30ch] text-[17px] leading-[1.4]">
+        <p className="card-reveal card-reveal-2 mt-7 max-w-[30ch] text-[17px] leading-[1.4] story:mt-[calc(28*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           {view.archetype.line}
         </p>
         <MetaRow>
@@ -107,7 +107,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <AccentRule />
         <Figure value={view.stats.longestStreak} active={active} />
-        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           {formatCount(view.stats.longestStreak)} days in a row without breaking the chain.
         </p>
         <MetaRow>
@@ -124,12 +124,12 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       return (
         <div>
           <AccentRule />
-          <div className="grid items-start gap-7">
+          <div className="grid items-start gap-7 story:gap-[calc(28*var(--card-unit))]">
             <div className="@container min-w-0">
               <CardNumber value={top.value} active={active} />
             </div>
             <div className="min-w-0">
-              <p className="card-reveal card-reveal-2 break-words font-mono-ui text-[15px] uppercase tracking-[0.08em]">
+              <p className="card-reveal card-reveal-2 break-words font-mono-ui text-[15px] uppercase tracking-[0.08em] story:text-[calc(15*var(--card-unit))]">
                 {top.label}
               </p>
               {others.length > 0 ? <RankLadder items={others} /> : null}
@@ -149,12 +149,12 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       return (
         <div>
           <AccentRule />
-          <div className="grid items-start gap-7">
+          <div className="grid items-start gap-7 story:gap-[calc(28*var(--card-unit))]">
             <div className="@container min-w-0">
               <CardNumber value={top.value} active={active} />
             </div>
             <div className="min-w-0">
-              <p className="card-reveal card-reveal-2 max-w-[32ch] text-[17px] leading-[1.35]">
+              <p className="card-reveal card-reveal-2 max-w-[32ch] text-[17px] leading-[1.35] story:text-[calc(17*var(--card-unit))]">
                 {top.label} leads.
               </p>
               <LanguageBar items={view.stats.topLanguages} />
@@ -175,7 +175,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
     return (
       <div>
         <AccentRule />
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7">
+        <div className="grid grid-cols-2 gap-x-6 gap-y-7 story:gap-x-[calc(24*var(--card-unit))] story:gap-y-[calc(28*var(--card-unit))]">
           {view.stats.beyondCommits.map((item) => (
             <div className="card-reveal @container" key={item.label}>
               <div
@@ -190,7 +190,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
               >
                 {formatCount(item.value)}
               </div>
-              <div className="font-mono-ui mt-2 text-[10px] uppercase tracking-[0.16em]" style={{ color: 'var(--card-dim)' }}>
+              <div className="font-mono-ui mt-2 text-[10px] uppercase tracking-[0.16em] story:mt-[calc(8*var(--card-unit))] story:text-[calc(10*var(--card-unit))]" style={{ color: 'var(--card-dim)' }}>
                 {item.label}
               </div>
             </div>
@@ -213,7 +213,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <AccentRule />
         <Figure value={view.stats.weekdayTotals[busiest] ?? 0} active={active} />
-        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           {days[busiest] ?? ''} is your busiest day.
         </p>
         <WeekdayBars totals={view.stats.weekdayTotals} />
@@ -251,7 +251,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
           </span>
           <span className="sr-only">{percent} percent</span>
         </div>
-        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           of your contributions landed on a Saturday or Sunday.
         </p>
         <WeekSplitBar totals={week} />
@@ -268,13 +268,13 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <AccentRule />
         <Figure value={view.total} active={active} />
-        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           Every commit, pull request, review and issue GitHub counted for you.
         </p>
         <MetaRow>
           <span>GitHub calendar · {view.year}</span>
           {view.privateCount > 0 ? (
-            <span className="border px-[8px] py-[3px]" style={{ borderColor: 'var(--card-dim)' }}>
+            <span className="border px-[8px] py-[3px] story:px-[calc(8*var(--card-unit))] story:py-[calc(3*var(--card-unit))]" style={{ borderColor: 'var(--card-dim)' }}>
               {formatCount(view.privateCount)} private included · count only
             </span>
           ) : null}
@@ -301,7 +301,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             {view.year}
           </div>
         </div>
-        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           That is the year. Take it with you.
         </p>
         <MetaRow>
@@ -314,7 +314,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
         <a
           href={`/api/share/github/${view.handle}?year=${view.year}`}
           download={`devwrap-${view.handle}-${view.year}.png`}
-          className="font-mono-ui relative z-20 mt-8 inline-block border border-current px-4 py-2 text-[11px] uppercase tracking-[0.18em]"
+          className="font-mono-ui relative z-20 mt-8 inline-block border border-current px-4 py-2 text-[11px] uppercase tracking-[0.18em] story:mt-[calc(32*var(--card-unit))] story:px-[calc(16*var(--card-unit))] story:py-[calc(8*var(--card-unit))] story:text-[calc(11*var(--card-unit))]"
         >
           Save the card
         </a>
@@ -338,7 +338,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       >
         —
       </span>
-      <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4]">
+      <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
         This card is not wired yet.
       </p>
       <MetaRow>

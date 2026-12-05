@@ -18,7 +18,7 @@ export function WeekdayBars({ totals }: { totals: number[] }) {
   const peak = bars.reduce((highest, bar) => (bar.height > highest ? bar.height : highest), 0);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-7 flex h-[72px] items-end gap-2 md:h-[88px]" aria-hidden="true">
+    <div className="card-reveal card-reveal-2 mt-7 flex h-[72px] items-end gap-2 story:mt-[calc(28*var(--card-unit))] story:h-[calc(68*var(--card-unit))] story:gap-[calc(8*var(--card-unit))]" aria-hidden="true">
       {bars.map((bar) => (
         <div key={bar.label} className="flex h-full flex-1 flex-col justify-end">
           <div
@@ -39,10 +39,10 @@ export function WeekSplitBar({ totals }: { totals: number[] }) {
   const split = weekSegments(totals);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-8" aria-hidden="true">
+    <div className="card-reveal card-reveal-2 mt-8 story:mt-[calc(32*var(--card-unit))]" aria-hidden="true">
       {/* Widths are shares of the same total and sum to 100%, so the bar is a
           true proportion of the weekend/weekday split, not an approximation. */}
-      <div className="flex h-4 w-full">
+      <div className="flex h-4 w-full story:h-[calc(16*var(--card-unit))]">
         <div style={{ width: `${split.weekendShare * 100}%`, backgroundColor: 'var(--card-figure)' }} />
         <div
           style={{
@@ -60,7 +60,7 @@ export function LanguageBar({ items }: { items: TopItem[] }) {
   const rows = shareRows(items);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-7 flex h-6 w-full" aria-hidden="true">
+    <div className="card-reveal card-reveal-2 mt-7 flex h-6 w-full story:mt-[calc(28*var(--card-unit))] story:h-[calc(24*var(--card-unit))]" aria-hidden="true">
       {rows.map((row, index) => (
         <div
           key={row.label}
@@ -82,11 +82,11 @@ export function RankLadder({ items }: { items: TopItem[] }) {
   const rows = rankRows(items);
 
   return (
-    <div className="mt-6 flex flex-col gap-3" aria-hidden="true">
+    <div className="mt-6 flex flex-col gap-3 story:mt-[calc(24*var(--card-unit))] story:gap-[calc(12*var(--card-unit))]" aria-hidden="true">
       {rows.map((row, index) => (
-        <div key={row.label} className="flex items-center gap-3">
+        <div key={row.label} className="flex items-center gap-3 story:gap-[calc(12*var(--card-unit))]">
           <div
-            className="h-[6px] w-[38%] shrink-0"
+            className="h-[6px] w-[38%] shrink-0 story:h-[calc(6*var(--card-unit))]"
             style={{ backgroundColor: 'color-mix(in srgb, var(--card-figure) 16%, transparent)' }}
           >
             <div
@@ -98,7 +98,7 @@ export function RankLadder({ items }: { items: TopItem[] }) {
               }}
             />
           </div>
-          <span className="font-mono-ui truncate text-[10px] uppercase tracking-[0.14em]">
+          <span className="font-mono-ui truncate text-[10px] uppercase tracking-[0.14em] story:text-[calc(10*var(--card-unit))]">
             {row.label} · {formatCount(row.value)}
           </span>
         </div>

@@ -11,15 +11,20 @@ const COUNT_DURATION_MS = 900;
  * The coefficients sit ~15% below the numeral's natural container fill: the
  * figure still dominates its card, but leaves the sentence and meta room to
  * breathe instead of stacking shoulder to shoulder.
+ *
+ * `--numeral-max` is the height budget. It does nothing on a phone, where the
+ * card is narrower than 9:16 and width is always the tighter constraint, but on
+ * a laptop card (exactly 9:16) it stops a two-digit number from growing taller
+ * than the space under it. Without it "8" was larger than "5,047".
  */
 function fontSizeFor(formatted: string): string {
   const length = formatted.length;
-  if (length <= 2) return 'min(48.5cqi, 40vh)';
-  if (length === 3) return 'min(41cqi, 40vh)';
-  if (length === 4) return 'min(33cqi, 40vh)';
-  if (length === 5) return 'min(27cqi, 40vh)';
-  if (length === 6) return 'min(22cqi, 40vh)';
-  return 'min(18.5cqi, 40vh)';
+  if (length <= 2) return 'min(48.5cqi, 40vh, var(--numeral-max))';
+  if (length === 3) return 'min(41cqi, 40vh, var(--numeral-max))';
+  if (length === 4) return 'min(33cqi, 40vh, var(--numeral-max))';
+  if (length === 5) return 'min(27cqi, 40vh, var(--numeral-max))';
+  if (length === 6) return 'min(22cqi, 40vh, var(--numeral-max))';
+  return 'min(18.5cqi, 40vh, var(--numeral-max))';
 }
 
 interface CardNumberProps {
