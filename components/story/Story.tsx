@@ -79,6 +79,7 @@ export function Story({ view }: { view: StoryView }) {
             spec={spec}
             index={cardIndex}
             year={view.year}
+            avatarUrl={view.avatarUrl}
             period={view.period}
             active={cardIndex === index}
           >

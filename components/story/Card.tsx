@@ -6,6 +6,7 @@ interface CardProps {
   index: number;
   year: number;
   period: { start: string; end: string };
+  avatarUrl: string | null;
   active: boolean;
   children: ReactNode;
 }
@@ -22,7 +23,7 @@ interface CardProps {
  * `--card-figure` is the one colour every graphic reads: numerals, the calendar
  * band, the bars. That is why the art inverts with the card for free.
  */
-export function Card({ spec, index, year, period, active, children }: CardProps) {
+export function Card({ spec, index, year, period, avatarUrl, active, children }: CardProps) {
   const ground = spec.invert ? 'var(--field)' : spec.accent;
   // #3D5AFE is the only accent dark enough to need light ink: black on it is
   // 3.8:1, which passes for a 100px numeral and fails for a 16px sentence.
@@ -73,24 +74,34 @@ export function Card({ spec, index, year, period, active, children }: CardProps)
         }`}
         style={style}
       >
-        {spec.layout !== 'field' || !spec.calendar ? (
-          <svg
-            className="pointer-events-none absolute inset-0 h-full w-full"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="xMidYMid slice"
-            aria-hidden="true"
-          >
-            <path
-              d={spec.contour}
-              fill="none"
-              stroke="currentColor"
-              strokeWidth={0.3}
-              strokeLinejoin="round"
-              vectorEffect="non-scaling-stroke"
-              opacity={0.14}
-            />
-          </svg>
-        ) : null}
+            {spec.layout !== 'field' || !spec.calendar ? (
+              <>
+                <svg
+                  className="pointer-events-none absolute inset-0 h-full w-full"
+                  viewBox="0 0 100 100"
+                  preserveAspectRatio="xMidYMid slice"
+                  aria-hidden="true"
+                >
+                  <path
+                    d={spec.contour}
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth={0.3}
+                    strokeLinejoin="round"
+                    vectorEffect="non-scaling-stroke"
+                    opacity={0.14}
+                  />
+                </svg>
+                <div
+                  className="absolute inset-0 -z-10 pointer-events-none"
+                  style={{
+                    background: 'radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--card-accent) 10%, transparent) 0%, transparent 55%)',
+                    opacity: 0.45,
+                  }}
+                  aria-hidden="true"
+                />
+              </>
+            ) : null}
 
         {/* No z-index here on purpose: the share link raises itself to z-20 to sit
             above Story's fixed tap zones, which only works while no ancestor opens
@@ -103,12 +114,22 @@ export function Card({ spec, index, year, period, active, children }: CardProps)
             >
               {spec.label}
             </span>
-            <span
-              className="font-mono-ui text-[11px] tracking-[0.18em] story:text-[calc(11*var(--card-unit))]"
-              style={{ color: 'var(--card-dim)' }}
-            >
-              {'last 365 days'}
-            </span>
+            <div className="flex items-center gap-2">
+              {avatarUrl && (
+                <img
+                  src={avatarUrl}
+                  alt=""
+                  className="h-5 w-5 rounded-full border border-current"
+                  style={{ borderColor: 'var(--card-figure)' }}
+                />
+              )}
+              <span
+                className="font-mono-ui text-[11px] tracking-[0.18em] story:text-[calc(11*var(--card-unit))]"
+                style={{ color: 'var(--card-dim)' }}
+              >
+                {'last 365 days'}
+              </span>
+            </div>
           </header>
 
           <div
