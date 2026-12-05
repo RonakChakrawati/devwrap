@@ -2,20 +2,9 @@ import { z } from 'zod';
 import type { WrapErrorCode } from '@/lib/providers/types';
 
 /**
- * Input rules shared by every HTTP surface. The route and the page agree on the
- * floor: git itself did not exist before 2005, so no profile can hold data there.
+ * Input rules shared by every HTTP surface.
  */
-export const MIN_YEAR = 2005;
-
 export const handleSchema = z.string().regex(/^[a-zA-Z0-9-]{1,39}$/);
-
-export const yearSchema = z
-  .string()
-  .regex(/^\d{4}$/, 'year must be a four-digit year')
-  .transform((value) => Number(value))
-  .refine((year) => year >= MIN_YEAR && year <= new Date().getUTCFullYear(), {
-    message: `year must be between ${MIN_YEAR} and the current year`,
-  });
 
 /** One status map for both the JSON route and the share image route. */
 export const WRAP_ERROR_STATUS: Record<WrapErrorCode, number> = {
@@ -32,7 +21,7 @@ export const WRAP_ERROR_STATUS: Record<WrapErrorCode, number> = {
  */
 export const WRAP_ERROR_MESSAGE: Record<WrapErrorCode, string> = {
   NOT_FOUND: 'GitHub has no profile with that handle.',
-  INSUFFICIENT_DATA: 'GitHub recorded no contributions for that account in that year.',
+  INSUFFICIENT_DATA: 'GitHub recorded no contributions for that account in that period.',
   RATE_LIMITED: 'GitHub is rate limiting this server. Try again shortly.',
   UPSTREAM_UNAVAILABLE: 'The upstream request to GitHub failed.',
   PARSE_ERROR: 'The upstream response failed verification and was rejected.',

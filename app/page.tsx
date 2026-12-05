@@ -6,30 +6,24 @@ async function start(formData: FormData): Promise<void> {
   'use server';
 
   const handle = String(formData.get('handle') ?? '').trim().toLowerCase();
-  const year = Number(formData.get('year'));
-  const current = new Date().getUTCFullYear();
 
   if (!/^[a-zA-Z0-9-]{1,39}$/.test(handle)) redirect('/?error=handle');
-  if (!Number.isInteger(year) || year < 2005 || year > current) redirect('/?error=year');
-  redirect(`/w/${year}/github/${handle}`);
+  redirect(`/w/github/${handle}`);
 }
 
 export default async function HomePage({ searchParams }: {
   searchParams: Promise<{ error?: string }>;
 }) {
   const { error } = await searchParams;
-  const current = new Date().getUTCFullYear();
   const errorMessage = error === 'handle'
     ? 'That does not look like a GitHub handle.'
-    : error === 'year'
-      ? `Pick a year between 2005 and ${current}.`
-      : null;
+    : null;
 
   return (
     <main className="flex min-h-[100dvh] flex-col justify-between px-6 pb-14 pt-24">
       <header className="font-mono-ui flex items-baseline justify-between text-[11px] uppercase tracking-[0.24em]">
         <span className="text-[var(--accent-1)]">DEVWRAP</span>
-        <span className="text-[var(--text-dim)]">YEAR IN REVIEW</span>
+        <span className="text-[var(--text-dim)]">LAST 365 DAYS</span>
       </header>
 
       <div className="mx-auto w-full max-w-[1100px]">
@@ -57,17 +51,6 @@ export default async function HomePage({ searchParams }: {
             placeholder="github handle"
             aria-label="GitHub handle"
           />
-          <input
-            className="w-full border border-[var(--text-dim)] bg-[var(--field-2)] px-4 py-3 font-mono-ui text-[15px] text-[var(--text)] outline-none focus:border-[var(--accent-1)] sm:w-24"
-            name="year"
-            type="number"
-            inputMode="numeric"
-            required
-            min={2005}
-            max={current}
-            defaultValue={current - 1}
-            aria-label="Year"
-          />
           <button
             className="bg-[var(--accent-1)] px-5 py-3 font-mono-ui text-[11px] font-bold uppercase tracking-[0.18em] text-[var(--field)] hover:opacity-90"
             type="submit"
@@ -76,7 +59,7 @@ export default async function HomePage({ searchParams }: {
           </button>
         </form>
         <p className="font-mono-ui mt-4 text-[10px] uppercase tracking-[0.18em] text-[var(--text-dim)]">
-          GitHub · 2005 to {current}. Private contributions are counted, never broken down.
+          GitHub · last 365 days. Private contributions are counted, never broken down.
         </p>
       </div>
     </main>

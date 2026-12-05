@@ -89,6 +89,7 @@ export interface StoryView {
   displayName: string | null;
   avatarUrl: string | null;
   year: number;
+  period: { start: string; end: string };
   total: number;
   privateCount: number;
   stats: StoryStats;
@@ -104,6 +105,7 @@ export function buildStoryView(wrap: PlatformWrap): StoryView {
     displayName: wrap.displayName,
     avatarUrl: wrap.avatarUrl,
     year: wrap.year,
+    period: wrap.period,
     total: wrap.totals.contributions ?? 0,
     privateCount: stats.privateCount,
     stats,

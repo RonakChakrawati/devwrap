@@ -5,6 +5,7 @@ interface CardProps {
   spec: CardSpec;
   index: number;
   year: number;
+  period: { start: string; end: string };
   active: boolean;
   children: ReactNode;
 }
@@ -21,7 +22,7 @@ interface CardProps {
  * `--card-figure` is the one colour every graphic reads: numerals, the calendar
  * band, the bars. That is why the art inverts with the card for free.
  */
-export function Card({ spec, index, year, active, children }: CardProps) {
+export function Card({ spec, index, year, period, active, children }: CardProps) {
   const ground = spec.invert ? 'var(--field)' : spec.accent;
   // #3D5AFE is the only accent dark enough to need light ink: black on it is
   // 3.8:1, which passes for a 100px numeral and fails for a 16px sentence.
@@ -106,13 +107,13 @@ export function Card({ spec, index, year, active, children }: CardProps) {
               className="font-mono-ui text-[11px] tracking-[0.18em] story:text-[calc(11*var(--card-unit))]"
               style={{ color: 'var(--card-dim)' }}
             >
-              {year}
+              {`${new Date(period.start).toISOString().slice(0, 7)}–${new Date(period.end).toISOString().slice(0, 7)}`}
             </span>
           </header>
 
           <div
-            className={`flex min-h-0 flex-1 flex-col ${
-              spec.layout === 'monument' ? 'justify-end' : 'justify-end story:justify-center'
+            className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${
+              spec.layout === 'monument' ? 'justify-end' : 'justify-end story:justify-start'
             } ${hasBand ? 'pb-6 story:pb-[calc(24*var(--card-unit))]' : ''}`}
           >
             <div className="min-w-0">{children}</div>

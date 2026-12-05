@@ -35,11 +35,11 @@ export interface TopItem {
 export interface PlatformWrap {
   platform: Platform;
   handle: string;
+  period: { start: string; end: string };
   year: number;
   displayName: string | null;
   avatarUrl: string | null;
   metricCoverage: Record<string, Coverage>;
-  // GitHub's contributionYears field is an unreliable availability hint.
   contributionYearsHint?: number[];
   fetchedAt: string;
   activityUnit: string;

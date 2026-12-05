@@ -4,12 +4,18 @@ import { WrapError } from '@/lib/providers/types';
 import { formatCount } from '@/lib/format';
 import { buildStoryView, type StoryView } from '@/lib/story-cards';
 import { accentHex, palette } from '@/lib/theme';
-import { badRequestResponse, handleSchema, wrapErrorResponse, yearSchema } from '@/lib/wrap-http';
+import { badRequestResponse, handleSchema, wrapErrorResponse } from '@/lib/wrap-http';
 
 export const dynamic = 'force-dynamic';
 
 const WIDTH = 1080;
 const HEIGHT = 1350;
+
+function periodLabel(view: StoryView): string {
+  const start = new Date(view.period.start).toISOString().slice(0, 7);
+  const end = new Date(view.period.end).toISOString().slice(0, 7);
+  return `${start}–${end}`;
+}
 
 /**
  * The one surface where the palette is not a CSS custom property. Satori never
@@ -65,7 +71,7 @@ function ShareImage({ view }: { view: StoryView }) {
         }}
       >
         <span>DEVWRAP</span>
-        <span style={{ color: palette.textDim }}>YEAR IN REVIEW</span>
+        <span style={{ color: palette.textDim }}>LAST 365 DAYS</span>
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column' }}>
@@ -81,7 +87,7 @@ function ShareImage({ view }: { view: StoryView }) {
         >
           {`@${view.handle}`}
         </div>
-        <div style={{ marginTop: 8, fontSize: 300, lineHeight: 0.86 }}>{`${view.year}`}</div>
+        <div style={{ marginTop: 8, fontSize: 300, lineHeight: 0.86 }}>{`${periodLabel(view)}`}</div>
         <div style={{ marginTop: 40, fontSize: 52 }}>
           {`${formatCount(view.total)} contributions`}
         </div>
@@ -109,37 +115,31 @@ export async function GET(
 ) {
   const { handle } = await params;
   const parsedHandle = handleSchema.safeParse(handle);
-  const rawYear = new URL(request.url).searchParams.get('year');
-  if (rawYear === null) return badRequestResponse('year is required');
-  const parsedYear = yearSchema.safeParse(rawYear);
 
   if (!parsedHandle.success) return badRequestResponse('handle is not a valid GitHub login');
-  if (!parsedYear.success) {
-    return badRequestResponse(parsedYear.error.issues[0]?.message ?? 'year is invalid');
-  }
 
   const login = parsedHandle.data.toLowerCase();
 
   try {
-    const wrap = await fetchGitHubWrap(login, parsedYear.data);
+    const wrap = await fetchGitHubWrap(login);
     const view = buildStoryView(wrap);
 
     return new ImageResponse(<ShareImage view={view} />, {
       width: WIDTH,
       height: HEIGHT,
       headers: {
-        // The image is deterministic for a handle and year, so it can be cached
+        // The image is deterministic for a handle and rolling period, so it can be cached
         // hard at the edge while the HTML story stays dynamic.
         'Cache-Control': 'public, max-age=0, s-maxage=86400, stale-while-revalidate=604800',
         // `inline` keeps the same URL usable as an og:image while the story link
         // still downloads through its `download` attribute.
-        'Content-Disposition': `inline; filename="devwrap-${view.handle}-${view.year}.png"`,
+        'Content-Disposition': `inline; filename="devwrap-${view.handle}-rolling.png"`,
       },
     });
   } catch (error) {
     if (error instanceof WrapError) return wrapErrorResponse(error.code);
     console.error(
-      JSON.stringify({ event: 'share_route_unexpected_error', handle, year: parsedYear.data }),
+      JSON.stringify({ event: 'share_route_unexpected_error', handle }),
     );
     return Response.json(
       { ok: false, error: { code: 'UNEXPECTED', message: 'Unexpected server error.' } },

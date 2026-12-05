@@ -78,7 +78,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             Your first contribution of the year.
           </p>
           <MetaRow>
-            <span>{formatCount(view.stats.activeDays)} active days in {view.year}</span>
+            <span>{formatCount(view.stats.activeDays)} active days in the last 365 days</span>
           </MetaRow>
         </div>
       );
@@ -272,7 +272,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
           Every commit, pull request, review and issue GitHub counted for you.
         </p>
         <MetaRow>
-          <span>GitHub calendar · {view.year}</span>
+          <span>GitHub calendar · last 365 days</span>
           {view.privateCount > 0 ? (
             <span className="border px-[8px] py-[3px] story:px-[calc(8*var(--card-unit))] story:py-[calc(3*var(--card-unit))]" style={{ borderColor: 'var(--card-dim)' }}>
               {formatCount(view.privateCount)} private included · count only
@@ -298,11 +298,11 @@ export function CardContent({ spec, view, active }: CardContentProps) {
               lineHeight: 0.82,
             }}
           >
-            {view.year}
+            {`${new Date(view.period.start).toISOString().slice(0, 7)}–${new Date(view.period.end).toISOString().slice(0, 7)}`}
           </div>
         </div>
         <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
-          That is the year. Take it with you.
+          That is the period. Take it with you.
         </p>
         <MetaRow>
           <span>{view.displayName ? `${view.displayName} · @${view.handle}` : `@${view.handle}`}</span>
@@ -312,8 +312,8 @@ export function CardContent({ spec, view, active }: CardContentProps) {
         {/* `relative z-20` clears Story's fixed tap zones at z-10, so the one
             interactive element on the story is actually clickable. */}
         <a
-          href={`/api/share/github/${view.handle}?year=${view.year}`}
-          download={`devwrap-${view.handle}-${view.year}.png`}
+          href={`/api/share/github/${view.handle}`}
+          download={`devwrap-${view.handle}-rolling.png`}
           className="font-mono-ui relative z-20 mt-8 inline-block border border-current px-4 py-2 text-[11px] uppercase tracking-[0.18em] story:mt-[calc(32*var(--card-unit))] story:px-[calc(16*var(--card-unit))] story:py-[calc(8*var(--card-unit))] story:text-[calc(11*var(--card-unit))]"
         >
           Save the card

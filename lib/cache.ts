@@ -63,10 +63,10 @@ export async function getCache(): Promise<Cache> {
   return cachePromise;
 }
 
-export function wrapCacheKey(handle: string, year: number): string {
-  return `wrap:v1:github:${handle.toLowerCase()}:${year}`;
+export function wrapCacheKey(handle: string): string {
+  return `wrap:v1:github:${handle.toLowerCase()}:rolling`;
 }
 
-export function wrapCacheTtl(year: number): number {
-  return year < new Date().getFullYear() ? 24 * 60 * 60 : 60 * 60;
+export function wrapCacheTtl(): number {
+  return 60 * 60;
 }

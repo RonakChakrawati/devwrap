@@ -55,15 +55,17 @@ function logWarn(handle: string, year: number, code: string, status?: number): v
   console.warn(JSON.stringify({ event: 'github_provider_warning', provider: 'github', handle, year, code, status }));
 }
 
-export async function fetchGitHubWrap(handle: string, year: number): Promise<ReturnType<typeof normalizeGitHub>> {
+export async function fetchGitHubWrap(handle: string): Promise<ReturnType<typeof normalizeGitHub>> {
   const cache = await getCache();
-  const key = wrapCacheKey(handle, year);
+  const key = wrapCacheKey(handle);
   const cached = await cache.get<ReturnType<typeof normalizeGitHub> | { __kind: 'insufficient-data' }>(key);
-  if (cached && '__kind' in cached) throw new WrapError('INSUFFICIENT_DATA', 'No contributions were recorded for this year.', 'github', 422);
+  if (cached && '__kind' in cached) throw new WrapError('INSUFFICIENT_DATA', 'No contributions were recorded for this period.', 'github', 422);
   if (cached) return cached;
   const token = process.env.GITHUB_TOKEN;
   if (!token) throw new WrapError('UPSTREAM_UNAVAILABLE', 'GitHub data is unavailable: set GITHUB_TOKEN on the server.', 'github');
-  const variables = { login: handle, from: `${year}-01-01T00:00:00Z`, to: `${year}-12-31T23:59:59Z` };
+  const now = new Date();
+  const from = new Date(now.getTime() - 365 * 24 * 60 * 60 * 1000);
+  const variables = { login: handle, from: toISODate(from), to: toISODate(now) };
   let payload: unknown;
   let lastStatus = 0;
   const deadline = Date.now() + 12_000;
@@ -77,7 +79,7 @@ export async function fetchGitHubWrap(handle: string, year: number): Promise<Ret
       lastStatus = response.status;
       const remaining = response.headers.get('x-ratelimit-remaining');
       if (response.status === 401) {
-        logWarn(handle, year, 'token rejected', 401);
+        logWarn(handle, 0, 'token rejected', 401);
         throw new WrapError('UPSTREAM_UNAVAILABLE', 'GitHub rejected the server token.', 'github', 401);
       }
       if (response.status === 403 || response.status === 429) {
@@ -96,14 +98,14 @@ export async function fetchGitHubWrap(handle: string, year: number): Promise<Ret
         await new Promise((resolve) => setTimeout(resolve, attempt === 0 ? 300 : 900));
         continue;
       }
-      logWarn(handle, year, 'upstream timeout or network error', lastStatus || undefined);
+      logWarn(handle, 0, 'upstream timeout or network error', lastStatus || undefined);
       throw new WrapError('UPSTREAM_UNAVAILABLE', 'GitHub API request timed out or failed.', 'github', lastStatus || undefined, error);
     }
   }
   if (payload === undefined) throw new WrapError('UPSTREAM_UNAVAILABLE', 'GitHub API request failed.', 'github', lastStatus || undefined);
   const parsed = responseSchema.safeParse(payload);
   if (!parsed.success) {
-    logWarn(handle, year, `invalid response at ${parsed.error.issues[0]?.path.join('.') ?? 'unknown path'}`);
+    logWarn(handle, 0, `invalid response at ${parsed.error.issues[0]?.path.join('.') ?? 'unknown path'}`);
     throw new WrapError('PARSE_ERROR', 'GitHub returned an unexpected response.', 'github', 502);
   }
   const body = parsed.data;
@@ -114,20 +116,24 @@ export async function fetchGitHubWrap(handle: string, year: number): Promise<Ret
     if (issue?.type === 'RATE_LIMITED') throw new WrapError('RATE_LIMITED', 'GitHub rate limit reached.', 'github', 429);
     throw new WrapError('PARSE_ERROR', 'GitHub response did not include a user.', 'github', 502);
   }
-  if (body.errors?.length) console.warn(JSON.stringify({ event: 'github_graphql_partial_error', handle, year, messages: body.errors.map((error) => error.message) }));
+  if (body.errors?.length) console.warn(JSON.stringify({ event: 'github_graphql_partial_error', handle, messages: body.errors.map((error) => error.message) }));
   const rateLimit = body.data?.rateLimit;
   if (rateLimit) {
     console.info(JSON.stringify({ event: 'github_rate_limit', cost: rateLimit.cost, remaining: rateLimit.remaining, resetAt: rateLimit.resetAt }));
     if (rateLimit.remaining < 50) console.warn(JSON.stringify({ event: 'github_rate_limit_low', remaining: rateLimit.remaining }));
   }
   const validatedUser = user as GitHubUserPayload;
-      if (validatedUser.contributionsCollection.contributionCalendar.totalContributions === 0) {
-    await cache.set(key, { __kind: 'insufficient-data' }, wrapCacheTtl(year));
-    throw new WrapError('INSUFFICIENT_DATA', 'No contributions were recorded for this year.', 'github', 422);
+  if (validatedUser.contributionsCollection.contributionCalendar.totalContributions === 0) {
+    await cache.set(key, { __kind: 'insufficient-data' }, wrapCacheTtl());
+    throw new WrapError('INSUFFICIENT_DATA', 'No contributions were recorded for this period.', 'github', 422);
   }
-  const result = normalizeGitHub(validatedUser, year);
-  await cache.set(key, result, wrapCacheTtl(year));
+  const result = normalizeGitHub(validatedUser, variables.from, variables.to);
+  await cache.set(key, result, wrapCacheTtl());
   return result;
+}
+
+function toISODate(date: Date): string {
+  return date.toISOString();
 }
 
 export const githubQuery = query;

@@ -18,34 +18,38 @@ export interface GitHubUserPayload {
 }
 export interface StoryItem { label: string; value: number; meta?: string }
 
-export function normalizeGitHub(user: GitHubUserPayload, year: number, now = new Date()): PlatformWrap {
+export function normalizeGitHub(user: GitHubUserPayload, fromDate: string, toDate: string, now = new Date()): PlatformWrap {
   const collection = user.contributionsCollection;
   const calendar = collection.contributionCalendar;
   const allDays = calendar.weeks.flatMap((week) => week.contributionDays);
-  const daily: ActivityDay[] = allDays.filter((day) => day.date.startsWith(`${year}-`))
-    .map((day) => ({ date: day.date, count: day.contributionCount })).sort((a, b) => a.date.localeCompare(b.date));
+  const start = new Date(fromDate).getTime();
+  const end = new Date(toDate).getTime();
+  const daily: ActivityDay[] = allDays
+    .filter((day) => {
+      const stamp = new Date(day.date).getTime();
+      return stamp >= start && stamp <= end;
+    })
+    .map((day) => ({ date: day.date, count: day.contributionCount }))
+    .sort((a, b) => a.date.localeCompare(b.date));
   const seen = new Set<string>();
   for (const day of daily) {
     if (seen.has(day.date)) throw new WrapError('PARSE_ERROR', 'GitHub returned duplicate contribution dates.', 'github');
     seen.add(day.date);
   }
-  const sum = daily.reduce((total, day) => total + day.count, 0);
+  const computedTotal = daily.reduce((total, day) => total + day.count, 0);
   if (process.env.NODE_ENV !== 'production') {
-    const expectedDays = new Date(Date.UTC(year + 1, 0, 1)).getTime() - Date.UTC(year, 0, 1);
-    const dayCount = expectedDays / 86400000;
-    if (daily.length !== dayCount) throw new WrapError('PARSE_ERROR', 'GitHub calendar has an unexpected number of days.', 'github');
-    if (sum !== calendar.totalContributions) throw new WrapError('PARSE_ERROR', 'GitHub calendar daily sum does not match its total.', 'github');
     if (seen.size !== daily.length) throw new WrapError('PARSE_ERROR', 'GitHub calendar contains duplicate dates.', 'github');
   }
-  const yearlyCoverage: Coverage = year === now.getUTCFullYear() ? 'year-to-date' : 'full-year';
+  const endYear = new Date(toDate).getUTCFullYear();
+  const periodCoverage: Coverage = 'full-year';
   const totals: Record<string, number> = {
-    contributions: calendar.totalContributions, commits: collection.totalCommitContributions,
+    contributions: computedTotal, commits: collection.totalCommitContributions,
     pulls: collection.totalPullRequestContributions, reviews: collection.totalPullRequestReviewContributions,
     issues: collection.totalIssueContributions, newRepos: collection.totalRepositoryContributions,
     private: collection.restrictedContributionsCount,
   };
   const metricCoverage: Record<string, Coverage> = Object.fromEntries(
-    Object.keys(totals).map((metric) => [metric, metric === 'contributions' || metric === 'private' ? yearlyCoverage : 'full-year']),
+    Object.keys(totals).map((metric) => [metric, metric === 'contributions' || metric === 'private' ? periodCoverage : 'full-year']),
   );
   const repositories = collection.commitContributionsByRepository;
   const topRepos: StoryItem[] = [...repositories].sort((a, b) => b.contributions.totalCount - a.contributions.totalCount)
@@ -57,8 +61,7 @@ export function normalizeGitHub(user: GitHubUserPayload, year: number, now = new
   }
   const languages: StoryItem[] = [...languageCounts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([label, value]) => ({ label, value }));
   return {
-    platform: 'github', handle: user.login, year, displayName: user.name, avatarUrl: user.avatarUrl, metricCoverage,
-    // GitHub's contributionYears field is an unreliable availability hint.
+    platform: 'github', handle: user.login, period: { start: fromDate, end: toDate }, year: endYear, displayName: user.name, avatarUrl: user.avatarUrl, metricCoverage,
     contributionYearsHint: collection.contributionYears,
     fetchedAt: now.toISOString(), activityUnit: 'contributions', totals, daily,
     topItems: { repos: topRepos, languages }, warnings: [],
