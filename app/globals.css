@@ -17,6 +17,15 @@
   --text-dim:#B3B3B3;
   --spotify-green:#1ED760;
   --text-negative:#F3727F;
+  --landing-ink:#080808;
+  --landing-paper:#F5F1E8;
+  --landing-muted:#655F58;
+  --landing-coral:#FF493C;
+  --landing-magenta:#C9107F;
+  --landing-blue:#3049B8;
+  --landing-lime:#72F28D;
+  --landing-aqua:#9AF2E3;
+  --story-void:#000000;
   /* The story is a portrait card. On a phone it owns the viewport; on a laptop
      it is a bounded 9:16 surface centred on the field, and these two tokens are
      the single source of truth for the card and the progress bar above it. */
@@ -76,12 +85,28 @@ body {
   box-shadow:inset 0 0 0 1px var(--spotify-green);
 }
 .spotify-pill { border-radius:9999px; }
+.landing-page ::selection {
+  color:var(--landing-ink);
+  background:var(--landing-aqua);
+}
+.landing-page input { caret-color:var(--landing-magenta); }
+.landing-page header a:focus-visible,
+.landing-page footer a:focus-visible { outline-color:var(--landing-aqua); }
+.story-wallpaper {
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background-color:var(--story-void);
+}
+.card-display-type {
+  text-shadow:0.035em 0.035em 0 var(--card-register);
+}
 
 /* The progress meter rides over the card on a phone, where it needs a blurred
    plate to stay legible against artwork. On a laptop it sits in the gutter above
    the bounded card, on plain field, so the plate would only be a floating smear. */
 .story-progress {
-  background-color: color-mix(in srgb, var(--field) 72%, transparent);
+  background-color: color-mix(in srgb, var(--story-void) 82%, transparent);
   -webkit-backdrop-filter: blur(8px);
   backdrop-filter: blur(8px);
 }

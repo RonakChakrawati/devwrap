@@ -1,29 +1,41 @@
 import type { CSSProperties, ReactNode } from 'react';
 import type { CardSpec } from '@/lib/story-cards';
+import { cardThemeFor } from '@/lib/theme';
+import { CardArtwork } from './CardArtwork';
 
 interface CardProps {
   spec: CardSpec;
   index: number;
   year: number;
-  period: { start: string; end: string };
+  handle: string;
   avatarUrl: string | null;
   active: boolean;
   children: ReactNode;
 }
 
-/** A dark, compact story surface with green reserved for data marks and actions. */
-export function Card({ spec, index, year, period, avatarUrl, active, children }: CardProps) {
-  const ground = 'var(--field-2)';
-  const figure = 'var(--spotify-green)';
-  const ink = 'var(--text)';
-  const dim = 'var(--text-dim)';
+const artworkHeight: Record<CardSpec['layout'], string> = {
+  monument: 'h-[48%]',
+  split: 'h-[38%]',
+  field: 'h-[24%]',
+  grid: 'h-[34%]',
+  index: 'h-[42%]',
+};
+
+/** A poster-like story surface with a card-specific palette and graphic system. */
+export function Card({ spec, index, year, handle, avatarUrl, active, children }: CardProps) {
+  const theme = cardThemeFor(handle, year, index);
 
   const style = {
-    '--card-ground': ground,
-    '--card-figure': figure,
-    '--card-dim': dim,
-    backgroundColor: ground,
-    color: ink,
+    '--card-ground': theme.surface,
+    '--card-text': theme.text,
+    '--card-figure': theme.accent,
+    '--card-accent-text': theme.accentText,
+    '--card-register': theme.register,
+    '--card-register-text': theme.registerText,
+    '--card-dim': theme.muted,
+    '--card-tile': theme.tile,
+    backgroundColor: 'var(--card-ground)',
+    color: 'var(--card-text)',
   } as CSSProperties;
 
   // A field card ends in the calendar band, and the band must meet the bottom
@@ -33,10 +45,13 @@ export function Card({ spec, index, year, period, avatarUrl, active, children }:
   return (
     <section
       data-index={index}
+      data-kind={spec.kind}
       data-active={active ? 'true' : 'false'}
       aria-label={`${spec.label}, card ${index + 1}`}
       className="relative flex h-[100dvh] w-full snap-start items-center justify-center"
+      style={{ backgroundColor: 'var(--story-void)' }}
     >
+      <div className="story-wallpaper" aria-hidden="true" />
       {/* The surface owns the colour. On a phone it is the viewport; on a laptop
           it is a bounded portrait card floating on the field, so the desktop
           composition is card-sized instead of a phone layout stretched wide.
@@ -45,75 +60,53 @@ export function Card({ spec, index, year, period, avatarUrl, active, children }:
           of air above an 11px label pushed the densest card into the header. */}
       <div
         data-card-surface=""
-        className={`relative flex h-full w-full flex-col overflow-hidden px-6 pt-24 story:h-[var(--story-height)] story:w-[var(--story-width)] story:rounded-[calc(8*var(--card-unit))] story:px-[calc(24*var(--card-unit))] story:pt-[calc(72*var(--card-unit))] ${
+        className={`relative flex h-full w-full flex-col overflow-hidden border-2 border-[var(--card-text)] px-6 pt-24 story:h-[var(--story-height)] story:w-[var(--story-width)] story:rounded-none story:border-[calc(2*var(--card-unit))] story:px-[calc(24*var(--card-unit))] story:pt-[calc(72*var(--card-unit))] ${
           hasBand ? 'pb-0' : 'pb-14 story:pb-[calc(56*var(--card-unit))]'
         }`}
         style={style}
       >
-            {spec.layout !== 'field' || !spec.calendar ? (
-              <>
-                <svg
-                  className="pointer-events-none absolute inset-0 h-full w-full"
-                  viewBox="0 0 100 100"
-                  preserveAspectRatio="xMidYMid slice"
-                  aria-hidden="true"
-                >
-                  <path
-                    d={spec.contour}
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={0.3}
-                    strokeLinejoin="round"
-                    vectorEffect="non-scaling-stroke"
-                    opacity={0.14}
-                  />
-                </svg>
-                <div
-                  className="absolute inset-0 -z-10 pointer-events-none"
-                  style={{
-                    background: 'radial-gradient(circle at 50% 50%, color-mix(in srgb, var(--card-accent) 10%, transparent) 0%, transparent 55%)',
-                    opacity: 0.45,
-                  }}
-                  aria-hidden="true"
-                />
-              </>
-            ) : null}
+        <div className={`pointer-events-none absolute inset-x-0 top-0 ${artworkHeight[spec.layout]} overflow-hidden`} aria-hidden="true">
+          <CardArtwork
+            className="absolute inset-0 h-full w-full"
+            accent={theme.accent}
+            ink={theme.text}
+            contour={spec.contour}
+            kind={spec.kind}
+            variant={index}
+          />
+        </div>
 
         {/* No z-index here on purpose: the share link raises itself to z-20 to sit
             above Story's fixed tap zones, which only works while no ancestor opens
             an earlier stacking context. */}
-        <div data-card-shell="" className="mx-auto flex h-full min-h-0 w-full flex-col">
-          <header className="card-reveal flex items-baseline justify-between gap-4 story:mb-[calc(8*var(--card-unit))]">
+        <div data-card-shell="" className="relative mx-auto flex h-full min-h-0 w-full flex-col">
+          <header className="card-reveal relative z-[1] flex items-start justify-between gap-4 story:mb-[calc(8*var(--card-unit))]">
             <span
-              className="font-mono-ui text-[11px] uppercase tracking-[0.24em] story:text-[calc(11*var(--card-unit))]"
-              style={{ color: 'var(--card-figure)' }}
+              className="border-2 border-[var(--card-text)] bg-[var(--card-text)] px-3 py-2 font-mono-ui text-[10px] font-bold uppercase tracking-[0.1em] text-[var(--card-ground)] story:px-[calc(12*var(--card-unit))] story:py-[calc(8*var(--card-unit))] story:text-[calc(10*var(--card-unit))]"
             >
               {spec.label}
             </span>
-            <div className="flex items-center gap-2">
-              {avatarUrl && (
-                <img
-                  src={avatarUrl}
-                  alt=""
-                  className="h-5 w-5 rounded-full border border-current"
-                  style={{ borderColor: 'var(--card-figure)' }}
-                />
-              )}
-              <span
-                className="font-mono-ui text-[11px] tracking-[0.18em] story:text-[calc(11*var(--card-unit))]"
-                style={{ color: 'var(--card-dim)' }}
-              >
-                {'last 365 days'}
-              </span>
-            </div>
+            {avatarUrl && (
+              <img
+                src={avatarUrl}
+                alt={`${handle} profile picture`}
+                className="h-9 w-9 rounded-full border-2 border-current object-cover story:h-[calc(36*var(--card-unit))] story:w-[calc(36*var(--card-unit))]"
+                style={{ borderColor: 'var(--card-figure)' }}
+              />
+            )}
           </header>
 
           <div
-            className={`flex min-h-0 flex-1 flex-col overflow-y-auto ${
-              spec.layout === 'monument' ? 'justify-end' : 'justify-end story:justify-start'
+            className={`flex min-h-0 flex-1 flex-col overflow-y-auto pt-[12dvh] story:pt-[calc(var(--story-height)*0.07)] ${
+              spec.layout === 'monument' ? 'justify-end story:justify-center' : 'justify-end story:justify-start'
             } ${hasBand ? 'pb-6 story:pb-[calc(24*var(--card-unit))]' : ''}`}
           >
-            <div className="min-w-0">{children}</div>
+            <div
+              className="min-w-0 border-y-2 border-[var(--card-text)] px-3 py-4 story:px-[calc(12*var(--card-unit))] story:py-[calc(16*var(--card-unit))]"
+              style={{ backgroundColor: 'var(--card-ground)' }}
+            >
+              {children}
+            </div>
           </div>
 
           {hasBand && spec.calendar ? (

@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { formatCount } from '@/lib/format';
 import type { CardSpec, StoryView } from '@/lib/story-cards';
 import { CardNumber } from './CardNumber';
-import { LanguageBar, RankLadder, WeekdayBars, WeekSplitBar } from './CardArt';
+import { RankLadder, WeekdayBars, WeekSplitBar } from './CardArt';
+import { SaveShareCard } from './SaveShareCard';
 
 interface CardContentProps {
   spec: CardSpec;
@@ -10,19 +11,10 @@ interface CardContentProps {
   active: boolean;
 }
 
-function AccentRule() {
-  return (
-    <div
-      className="card-reveal mb-6 h-[3px] w-12 story:mb-[calc(24*var(--card-unit))] story:h-[calc(3*var(--card-unit))] story:w-[calc(48*var(--card-unit))]"
-      style={{ backgroundColor: 'var(--card-figure)' }}
-    />
-  );
-}
-
 function MetaRow({ children }: { children: ReactNode }) {
   return (
     <div
-      className="card-reveal card-reveal-3 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[10px] uppercase tracking-[0.18em] story:mt-[calc(32*var(--card-unit))] story:gap-x-[calc(16*var(--card-unit))] story:gap-y-[calc(8*var(--card-unit))] story:text-[calc(10*var(--card-unit))]"
+      className="card-reveal card-reveal-3 mt-8 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[10px] uppercase tracking-[0.18em] story:mt-[calc(26*var(--card-unit))] story:gap-x-[calc(16*var(--card-unit))] story:gap-y-[calc(8*var(--card-unit))] story:text-[calc(10*var(--card-unit))]"
       style={{ color: 'var(--card-dim)' }}
     >
       {children}
@@ -45,6 +37,15 @@ function Figure({ value, active }: { value: number; active: boolean }) {
   );
 }
 
+function posterCountSize(value: number): string {
+  const length = formatCount(value).length;
+  if (length <= 3) return 'min(36cqi, 8vh)';
+  if (length === 4) return 'min(31cqi, 8vh)';
+  if (length === 5) return 'min(27cqi, 8vh)';
+  if (length === 6) return 'min(22cqi, 8vh)';
+  return 'min(18cqi, 8vh)';
+}
+
 /**
  * Every card renders from derived data. The final branch is a defensive
  * fallback: if a card ever reaches here with an unknown kind, it shows a dash
@@ -55,30 +56,52 @@ export function CardContent({ spec, view, active }: CardContentProps) {
     const day = view.stats.firstActiveDay;
     if (day) {
       const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-      const [, m, d] = day.split('-');
-      const label = `${MONTHS[Number(m) - 1] ?? ''} ${d ?? ''}`;
+      const [yearLabel, m, d] = day.split('-');
+      const monthLabel = MONTHS[Number(m) - 1] ?? '';
+      const dayLabel = d ?? '';
       return (
-        <div>
-          <AccentRule />
-          <div className="@container">
-            <div
-              className="whitespace-nowrap"
-              style={{
-                fontFamily: 'var(--font-geist), sans-serif',
-                fontWeight: 900,
-                letterSpacing: '-0.05em',
-                lineHeight: 0.82,
-                fontSize: 'min(22cqi, 30vh)',
-              }}
-            >
-              {label}
+        <div className="relative">
+          <div className="card-reveal flex items-center justify-between gap-3">
+            <span className="border-2 border-[var(--card-text)] bg-[var(--card-figure)] px-2.5 py-1.5 font-mono-ui text-[9px] font-bold uppercase tracking-[0.16em] text-[var(--card-accent-text)] story:px-[calc(10*var(--card-unit))] story:py-[calc(6*var(--card-unit))] story:text-[calc(9*var(--card-unit))]">
+              Rolling 365 days
+            </span>
+            <span className="font-mono-ui text-[11px] font-bold tabular-nums tracking-[0.12em] story:text-[calc(11*var(--card-unit))]">
+              {yearLabel ?? ''}
+            </span>
+          </div>
+          <div className="@container relative mt-4 flex items-end justify-between gap-3 border-y-2 border-[var(--card-text)] bg-[var(--card-tile)] px-3 py-4 story:mt-[calc(16*var(--card-unit))] story:px-[calc(12*var(--card-unit))] story:py-[calc(16*var(--card-unit))]">
+            <div className="min-w-0">
+              <span className="mb-2 block font-mono-ui text-[9px] font-bold uppercase tracking-[0.2em] story:mb-[calc(8*var(--card-unit))] story:text-[calc(9*var(--card-unit))]">
+                First activity
+              </span>
+              <span
+                className="card-display-type block whitespace-nowrap font-black"
+                style={{
+                  fontFamily: 'var(--font-geist), sans-serif',
+                  fontWeight: 900,
+                  letterSpacing: '-0.07em',
+                  lineHeight: 0.78,
+                  fontSize: 'min(52cqi, 38vh, var(--numeral-max))',
+                  color: 'var(--card-figure)',
+                }}
+              >
+                {dayLabel}
+              </span>
+            </div>
+            <div className="mb-1 flex shrink-0 -rotate-2 flex-col border-2 border-[var(--card-text)] bg-[var(--card-register)] px-3 py-2 text-[var(--card-register-text)] story:px-[calc(12*var(--card-unit))] story:py-[calc(8*var(--card-unit))]">
+              <span className="font-mono-ui text-[10px] font-bold uppercase tracking-[0.16em] story:text-[calc(10*var(--card-unit))]">
+                {monthLabel}
+              </span>
+              <span className="font-mono-ui text-[9px] font-bold tabular-nums tracking-[0.12em] story:text-[calc(9*var(--card-unit))]">
+                {yearLabel ?? ''}
+              </span>
             </div>
           </div>
-          <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
+          <p className="card-reveal card-reveal-2 mt-5 max-w-[32ch] text-[17px] leading-[1.35] story:mt-[calc(20*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
             Your first contribution of the last 365 days.
           </p>
           <MetaRow>
-            <span>{formatCount(view.stats.activeDays)} active days in the last 365 days</span>
+            <span>{formatCount(view.stats.activeDays)} active days · rolling year</span>
           </MetaRow>
         </div>
       );
@@ -88,8 +111,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'archetype') {
     return (
       <div>
-        <AccentRule />
-        <h2 className="card-reveal max-w-[14ch] text-[clamp(32px,8vw,72px)] font-black leading-[0.9] tracking-[-0.04em] story:text-[calc(72*var(--card-unit))]">
+        <h2 className="card-display-type card-reveal max-w-[18ch] text-balance text-[clamp(28px,4.5vw,40px)] font-black leading-[0.92] tracking-[-0.04em] story:text-[calc(40*var(--card-unit))]" style={{ color: 'var(--card-figure)' }}>
           {view.archetype.title}
         </h2>
         <p className="card-reveal card-reveal-2 mt-7 max-w-[30ch] text-[17px] leading-[1.4] story:mt-[calc(28*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
@@ -105,7 +127,6 @@ export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'streak') {
     return (
       <div>
-        <AccentRule />
         <Figure value={view.stats.longestStreak} active={active} />
         <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           {formatCount(view.stats.longestStreak)} days in a row without breaking the chain.
@@ -123,14 +144,18 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       const others = view.stats.topRepos.slice(1);
       return (
         <div>
-          <AccentRule />
-          <div className="grid items-start gap-7 story:gap-[calc(28*var(--card-unit))]">
+          <div className="grid grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] items-center gap-4 story:gap-[calc(16*var(--card-unit))]">
             <div className="@container min-w-0">
               <CardNumber value={top.value} active={active} />
+              <span className="mt-3 block font-mono-ui text-[9px] font-bold uppercase tracking-[0.15em] story:mt-[calc(12*var(--card-unit))] story:text-[calc(9*var(--card-unit))]">
+                Top repo commits
+              </span>
             </div>
-            <div className="min-w-0">
-              <p className="card-reveal card-reveal-2 break-words font-mono-ui text-[15px] uppercase tracking-[0.08em] story:text-[calc(15*var(--card-unit))]">
-                {top.label}
+            <div className="min-w-0 border-l-2 border-[var(--card-text)] pl-3 story:pl-[calc(12*var(--card-unit))]">
+              <p className="card-reveal card-reveal-2 break-words font-mono-ui text-[13px] font-bold uppercase leading-[1.2] tracking-[0.06em] story:text-[calc(13*var(--card-unit))]">
+                <span className="box-decoration-clone border-2 border-[var(--card-text)] bg-[var(--card-figure)] px-2 py-1 text-[var(--card-accent-text)]">
+                  {top.label}
+                </span>
               </p>
               {others.length > 0 ? <RankLadder items={others} /> : null}
               <MetaRow>
@@ -146,26 +171,53 @@ export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'languages') {
     const top = view.stats.topLanguages[0];
     if (top) {
+      const others = view.stats.topLanguages.slice(1);
       return (
-        <div>
-          <AccentRule />
-          <div className="grid items-start gap-7 story:gap-[calc(28*var(--card-unit))]">
-            <div className="@container min-w-0">
-              <CardNumber value={top.value} active={active} />
+        <div className="@container min-w-0">
+          <div className="grid grid-cols-[minmax(0,1.05fr)_minmax(0,0.95fr)] border-y-2 border-[var(--card-text)]">
+            <div className="flex min-w-0 flex-col justify-between border-r-2 border-[var(--card-text)] bg-[var(--card-tile)] p-3 story:p-[calc(12*var(--card-unit))]">
+              <div>
+                <span className="block font-mono-ui text-[9px] font-bold uppercase leading-[1.2] tracking-[0.16em] story:text-[calc(9*var(--card-unit))]">
+                  Leads by repo language
+                </span>
+                <p
+                  className="card-display-type mt-3 break-words font-black uppercase leading-[0.86] tracking-[-0.05em] story:mt-[calc(12*var(--card-unit))]"
+                  style={{
+                    fontFamily: 'var(--font-geist), sans-serif',
+                    fontSize: 'min(8cqi, 36px)',
+                    color: 'var(--card-figure)',
+                    overflowWrap: 'anywhere',
+                  }}
+                >
+                  {top.label}
+                </p>
+              </div>
+              <div className="@container mt-5 story:mt-[calc(20*var(--card-unit))]">
+                <CardNumber value={top.value} active={active} />
+              </div>
             </div>
-            <div className="min-w-0">
-              <p className="card-reveal card-reveal-2 max-w-[32ch] text-[17px] leading-[1.35] story:text-[calc(17*var(--card-unit))]">
-                {top.label} leads.
-              </p>
-              <LanguageBar items={view.stats.topLanguages} />
-              <MetaRow>
-                {view.stats.topLanguages.slice(1).map((language) => (
-                  <span key={language.label}>{language.label} · {formatCount(language.value)}</span>
-                ))}
-                <span>Counts by repo primary language</span>
-              </MetaRow>
+            <div className="flex min-w-0 flex-col justify-center px-2.5 story:px-[calc(10*var(--card-unit))]">
+              {others.length > 0 ? (
+                others.map((language, index) => (
+                  <div key={language.label} className={`border-b-2 border-[var(--card-text)] py-2 last:border-b-0 story:py-[calc(8*var(--card-unit))] ${index % 2 === 0 ? 'bg-[var(--card-ground)]' : ''}`}>
+                    <span className="block truncate font-mono-ui text-[9px] font-bold uppercase tracking-[0.1em] story:text-[calc(9*var(--card-unit))]">
+                      {language.label}
+                    </span>
+                    <span className="mt-1 block font-mono-ui text-[12px] font-bold tabular-nums tracking-[-0.03em] story:mt-[calc(4*var(--card-unit))] story:text-[calc(12*var(--card-unit))]">
+                      {formatCount(language.value)}
+                    </span>
+                  </div>
+                ))
+              ) : (
+                <span className="font-mono-ui text-[9px] font-bold uppercase leading-[1.4] tracking-[0.12em]">
+                  Only language with a known repo primary language
+                </span>
+              )}
             </div>
           </div>
+          <MetaRow>
+            <span>Counts by repo primary language</span>
+          </MetaRow>
         </div>
       );
     }
@@ -174,27 +226,36 @@ export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'beyond') {
     return (
       <div>
-        <AccentRule />
-        <div className="grid grid-cols-2 gap-x-6 gap-y-7 story:gap-x-[calc(24*var(--card-unit))] story:gap-y-[calc(28*var(--card-unit))]">
-          {view.stats.beyondCommits.map((item) => (
-            <div className="card-reveal @container" key={item.label}>
-              <div
-                className="tabular-nums"
-                style={{
-                  fontFamily: 'var(--font-geist), sans-serif',
-                  fontWeight: 900,
-                  letterSpacing: '-0.04em',
-                  lineHeight: 0.9,
-                  fontSize: 'min(24cqi, 40vh)',
-                }}
-              >
-                {formatCount(item.value)}
-              </div>
-              <div className="font-mono-ui mt-2 text-[10px] uppercase tracking-[0.16em] story:mt-[calc(8*var(--card-unit))] story:text-[calc(10*var(--card-unit))]" style={{ color: 'var(--card-dim)' }}>
-                {item.label}
-              </div>
-            </div>
-          ))}
+        <div className="@container">
+          <div className="grid grid-cols-2 gap-2 story:gap-[calc(8*var(--card-unit))]">
+            {view.stats.beyondCommits.map((item, index) => {
+              const highlighted = index % 2 === 0;
+              return (
+                <div
+                  className={`card-reveal flex min-h-[112px] min-w-0 flex-col justify-between border-2 border-[var(--card-text)] p-2.5 story:min-h-[calc(112*var(--card-unit))] story:p-[calc(10*var(--card-unit))] ${highlighted ? 'bg-[var(--card-figure)] text-[var(--card-accent-text)]' : 'bg-[var(--card-tile)] text-[var(--card-text)]'}`}
+                  key={item.label}
+                >
+                  <span className="w-fit max-w-full border border-current px-1.5 py-1 font-mono-ui text-[9px] font-bold uppercase leading-[1.1] tracking-[0.1em] story:px-[calc(6*var(--card-unit))] story:py-[calc(4*var(--card-unit))] story:text-[calc(9*var(--card-unit))]">
+                    {item.label}
+                  </span>
+                  <div className="@container mt-2 min-w-0 story:mt-[calc(8*var(--card-unit))]">
+                    <div
+                      className="card-display-type whitespace-nowrap tabular-nums font-black"
+                      style={{
+                        fontFamily: 'var(--font-geist), sans-serif',
+                        fontWeight: 900,
+                        letterSpacing: '-0.06em',
+                        lineHeight: 0.84,
+                        fontSize: posterCountSize(item.value),
+                      }}
+                    >
+                      {formatCount(item.value)}
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
         </div>
         <MetaRow>
           <span>Four counters GitHub reports directly</span>
@@ -211,16 +272,13 @@ export function CardContent({ spec, view, active }: CardContentProps) {
     });
     return (
       <div>
-        <AccentRule />
         <Figure value={view.stats.weekdayTotals[busiest] ?? 0} active={active} />
         <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           {days[busiest] ?? ''} is your busiest day.
         </p>
         <WeekdayBars totals={view.stats.weekdayTotals} />
         <MetaRow>
-          {view.stats.weekdayTotals.map((value, index) => (
-            <span key={index}>{['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'][index] ?? ''} · {formatCount(value)}</span>
-          ))}
+          <span>Busiest: {days[busiest] ?? ''} · {formatCount(view.stats.weekdayTotals[busiest] ?? 0)}</span>
           <span>First weekday wins a tie</span>
         </MetaRow>
       </div>
@@ -234,16 +292,16 @@ export function CardContent({ spec, view, active }: CardContentProps) {
     const percent = Math.round(view.stats.weekendShare * 100);
     return (
       <div>
-        <AccentRule />
         <div className="@container">
           <span
-            className="block whitespace-nowrap tabular-nums"
+            className="card-display-type relative z-[1] block whitespace-nowrap tabular-nums"
             style={{
               fontFamily: 'var(--font-geist), sans-serif',
               fontSize: 'min(32.5cqi, 34vh)',
               fontWeight: 900,
               letterSpacing: '-0.05em',
               lineHeight: 0.82,
+              color: 'var(--card-figure)',
             }}
             aria-hidden="true"
           >
@@ -266,7 +324,6 @@ export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'contributions') {
     return (
       <div>
-        <AccentRule />
         <Figure value={view.total} active={active} />
         <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
           Every commit, pull request, review and issue GitHub counted for you.
@@ -286,45 +343,40 @@ export function CardContent({ spec, view, active }: CardContentProps) {
   if (spec.kind === 'share') {
     return (
       <div>
-        <AccentRule />
         <div className="@container">
           <div
-            className="card-reveal"
+            className="card-display-type card-reveal"
             style={{
               fontFamily: 'var(--font-geist), sans-serif',
-              fontSize: 'min(33cqi, 40vh)',
+              fontSize: 'min(22cqi, 32vh)',
               fontWeight: 900,
               letterSpacing: '-0.05em',
               lineHeight: 0.82,
+              color: 'var(--card-figure)',
             }}
           >
-            {'last 365 days'}
+            last<br />
+            <span className="whitespace-nowrap">365 days</span>
           </div>
         </div>
-        <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
+        <p className="card-reveal card-reveal-2 mt-4 max-w-[32ch] text-[15px] leading-[1.35] story:mt-[calc(16*var(--card-unit))] story:text-[calc(15*var(--card-unit))]">
           Contributions from the last 365 days.
         </p>
-        <MetaRow>
+        <div className="card-reveal card-reveal-3 mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 font-mono-ui text-[9px] uppercase tracking-[0.16em] story:mt-[calc(16*var(--card-unit))] story:gap-x-[calc(16*var(--card-unit))] story:gap-y-[calc(8*var(--card-unit))] story:text-[calc(9*var(--card-unit))]" style={{ color: 'var(--card-dim)' }}>
           <span>{view.displayName ? `${view.displayName} · @${view.handle}` : `@${view.handle}`}</span>
           <span>{formatCount(view.total)} contributions</span>
           <span>{view.archetype.title}</span>
-        </MetaRow>
-        {/* `relative z-20` clears Story's fixed tap zones at z-10, so the one
-            interactive element on the story is actually clickable. */}
-        <a
+        </div>
+        <SaveShareCard
           href={`/api/share/github/${view.handle}`}
-          download={`devwrap-${view.handle}-rolling.png`}
-          className="spotify-pill font-mono-ui relative z-20 mt-8 inline-block bg-[var(--spotify-green)] px-5 py-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[var(--field)] transition-opacity hover:opacity-90 story:mt-[calc(32*var(--card-unit))] story:px-[calc(20*var(--card-unit))] story:py-[calc(8*var(--card-unit))] story:text-[calc(11*var(--card-unit))]"
-        >
-          Save the card
-        </a>
+          filename={`devwrap-${view.handle}-rolling.png`}
+        />
       </div>
     );
   }
 
   return (
     <div>
-      <AccentRule />
       <span
         className="block whitespace-nowrap"
         style={{
@@ -333,6 +385,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
           fontWeight: 900,
           letterSpacing: '-0.05em',
           lineHeight: 0.82,
+          color: 'var(--card-figure)',
         }}
         aria-hidden="true"
       >

@@ -1,14 +1,14 @@
 import { formatCount } from '@/lib/format';
 import type { TopItem } from '@/lib/providers/types';
-import { rankRows, shareRows, weekSegments, weekdayBars } from '@/lib/story-visuals';
+import { rankRows, weekSegments, weekdayBars } from '@/lib/story-visuals';
 
 /**
  * Per-metric graphics. Every shape is derived from the number printed beside
  * it and is marked `aria-hidden`, so a screen reader gets the figure and the
  * sentence once, not a second encoding of the same fact.
  *
- * All graphics use the single green figure token set by `Card`, keeping the
- * interface achromatic while the developer's measurements carry the detail.
+ * Graphic marks use the card's palette, while their underlying values stay
+ * tied to the fetched data rather than the decorative poster treatment.
  */
 
 const DIM_OPACITY = 0.26;
@@ -18,19 +18,34 @@ export function WeekdayBars({ totals }: { totals: number[] }) {
   const peak = bars.reduce((highest, bar) => (bar.height > highest ? bar.height : highest), 0);
 
   return (
-    <div className="card-reveal card-reveal-2 mt-7 flex h-[72px] items-end gap-2 story:mt-[calc(28*var(--card-unit))] story:h-[calc(68*var(--card-unit))] story:gap-[calc(8*var(--card-unit))]" aria-hidden="true">
-      {bars.map((bar) => (
-        <div key={bar.label} className="flex h-full flex-1 flex-col justify-end">
-          <div
-            className="w-full"
-            style={{
-              height: `${bar.height * 100}%`,
-              backgroundColor: 'var(--card-figure)',
-              opacity: bar.height > 0 && bar.height === peak ? 1 : DIM_OPACITY,
-            }}
-          />
-        </div>
-      ))}
+    <div className="card-reveal card-reveal-2 mt-7 story:mt-[calc(24*var(--card-unit))]" aria-hidden="true">
+      <div className="flex h-[72px] items-end gap-2 story:h-[calc(60*var(--card-unit))] story:gap-[calc(8*var(--card-unit))]">
+        {bars.map((bar) => (
+          <div key={bar.label} className="flex h-full flex-1 flex-col justify-end">
+            <div
+              className="w-full"
+              style={{
+                height: `${bar.height * 100}%`,
+                backgroundColor: 'var(--card-figure)',
+                opacity: bar.height > 0 && bar.height === peak ? 1 : DIM_OPACITY,
+              }}
+            />
+          </div>
+        ))}
+      </div>
+      {/* The bars need an axis: without it the shape is readable but the days
+          are not. One initial per column, aligned to the bar above it. */}
+      <div className="mt-2 flex gap-2 story:mt-[calc(8*var(--card-unit))] story:gap-[calc(8*var(--card-unit))]">
+        {bars.map((bar) => (
+          <span
+            key={bar.label}
+            className="flex-1 text-center font-mono-ui text-[9px] font-bold uppercase tracking-[0.06em] story:text-[calc(9*var(--card-unit))]"
+            style={{ color: 'var(--card-dim)' }}
+          >
+            {bar.label.slice(0, 1)}
+          </span>
+        ))}
+      </div>
     </div>
   );
 }
@@ -52,28 +67,6 @@ export function WeekSplitBar({ totals }: { totals: number[] }) {
           }}
         />
       </div>
-    </div>
-  );
-}
-
-export function LanguageBar({ items }: { items: TopItem[] }) {
-  const rows = shareRows(items);
-
-  return (
-    <div className="card-reveal card-reveal-2 mt-7 flex h-6 w-full story:mt-[calc(28*var(--card-unit))] story:h-[calc(24*var(--card-unit))]" aria-hidden="true">
-      {rows.map((row, index) => (
-        <div
-          key={row.label}
-          style={{
-            width: `${row.share * 100}%`,
-            backgroundColor: 'var(--card-figure)',
-            opacity: Math.max(0.18, 0.92 - index * 0.22),
-            // A hairline of ground separates the segments without adding width,
-            // so the proportions stay exact.
-            borderRight: index === rows.length - 1 ? undefined : '2px solid var(--card-ground)',
-          }}
-        />
-      ))}
     </div>
   );
 }

@@ -65,11 +65,11 @@ export function Story({ view }: { view: StoryView }) {
   }, [goTo, index]);
 
   return (
-    <main className="relative">
+    <main className="relative bg-[var(--story-void)]">
       <div
         ref={scrollerRef}
         data-story-scroller=""
-        className={`h-[100dvh] overflow-y-auto overscroll-contain ${
+        className={`h-[100dvh] overflow-y-auto overscroll-contain bg-[var(--story-void)] ${
           reduced ? '' : 'snap-y snap-mandatory'
         }`}
       >
@@ -79,8 +79,8 @@ export function Story({ view }: { view: StoryView }) {
             spec={spec}
             index={cardIndex}
             year={view.year}
+            handle={view.handle}
             avatarUrl={view.avatarUrl}
-            period={view.period}
             active={cardIndex === index}
           >
             <CardContent spec={spec} view={view} active={cardIndex === index} />

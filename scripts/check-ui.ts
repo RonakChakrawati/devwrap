@@ -229,8 +229,8 @@ const kentChecks: Check[] = [
     await goto('/w/github/kentcdodds');
     const data = await page?.evaluate<{ labels: string[]; shareText: string; href: string; download: string; surfaces: string[]; figures: string[] }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const share=cards[cards.length-1]; const link=share?.querySelector('a'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),shareText:share?.innerText||'',href:link?.getAttribute('href')||'',download:link?.getAttribute('download')||'',surfaces:cards.map(c=>{const el=c.querySelector('[data-card-surface]');return el?getComputedStyle(el).backgroundColor:''}),figures:cards.map(c=>{const el=c.querySelector('[data-card-surface]');if(!el)return '';const p=document.createElement('span');el.appendChild(p);p.style.color='var(--card-figure)';const color=getComputedStyle(p).color;p.remove();return color})}; })()`);
     assert(data?.labels.length === 10 && data.labels[9] === 'Share', JSON.stringify(data?.labels));
-    assert(data.surfaces.every((color) => color === 'rgb(24, 24, 24)'), JSON.stringify(data.surfaces));
-    assert(data.figures.every((color) => color === 'rgb(30, 215, 96)'), JSON.stringify(data.figures));
+    assert(new Set(data.surfaces).size >= 2, `expected alternating paper and ink surfaces, saw ${JSON.stringify(data.surfaces)}`);
+    assert(new Set(data.figures).size >= 3, `expected varied print accents, saw ${JSON.stringify(data.figures)}`);
     const shareText = data.shareText.toLowerCase();
     assert(['kentcdodds', 'contributions from the last 365 days.'].every((text) => shareText.includes(text.toLowerCase())), 'share card copy or identity missing');
     assert(data.href === '/api/share/github/kentcdodds' && data.download === 'devwrap-kentcdodds-rolling.png', JSON.stringify(data));
@@ -242,9 +242,13 @@ const kentChecks: Check[] = [
     const geometry = await page?.evaluate<{ z: string; inside: boolean; overlayHit: boolean }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const link=cards[cards.length-1]?.querySelector('a'); const rect=link?.getBoundingClientRect(); const x=rect?rect.left+rect.width/2:0,y=rect?rect.top+rect.height/2:0; return {z:link?getComputedStyle(link).zIndex:'',inside:!!rect&&rect.left>=0&&rect.top>=0&&rect.right<=innerWidth&&rect.bottom<=innerHeight,overlayHit:!!link&&document.elementFromPoint(x,y)===link}; })()`);
     assert(geometry?.z === '20' && geometry.inside && geometry.overlayHit, JSON.stringify(geometry));
   }),
-  check('every card keeps green figures and text legible on the dark surface', async () => {
+  check('poster colorways keep every ink legible on the ground it actually sits on', async () => {
     await goto('/w/github/kentcdodds');
-    const cards = await page?.evaluate<{ index: number; figure: number; body: number; meta: number }[]>(`(() => {
+    const cards = await page?.evaluate<Array<{
+      index: number;
+      label: string;
+      pairs: Record<string, number>;
+    }>>(`(() => {
       const parse = (value) => {
         const rgb = value.match(/^rgba?\\(([^)]+)\\)/i);
         if (rgb) { const p = rgb[1].split(/[,\\s\\/]+/).filter(Boolean).map(Number); return { r:p[0], g:p[1], b:p[2], a:p.length>3?p[3]:1 }; }
@@ -255,33 +259,58 @@ const kentChecks: Check[] = [
       const composite = (front, back) => ({ r: front.r*front.a + back.r*(1-front.a), g: front.g*front.a + back.g*(1-front.a), b: front.b*front.a + back.b*(1-front.a), a: 1 });
       const channel = (value) => { const x = value/255; return x <= 0.03928 ? x/12.92 : ((x+0.055)/1.055)**2.4; };
       const luminance = (color) => 0.2126*channel(color.r) + 0.7152*channel(color.g) + 0.0722*channel(color.b);
-      const contrast = (a, b) => { const la = luminance(a), lb = luminance(b); return (Math.max(la,lb)+0.05)/(Math.min(la,lb)+0.05); };
+      // Fully opaque resolve: a translucent ink is composited over its own ground first.
+      const blend = (front, back) => (front && back && front.a < 1 ? composite(front, back) : front);
+      const ratio = (front, back) => {
+        const f = blend(front, back), b = blend(back, back);
+        if (!f || !b) return 0;
+        const lf = luminance(f), lb = luminance(b);
+        return (Math.max(lf,lb)+0.05)/(Math.min(lf,lb)+0.05);
+      };
       return [...document.querySelectorAll('section[aria-label]')].map((card, index) => {
         const surface = card.querySelector('[data-card-surface]');
-        if (!surface) return { index, figure: 0, body: 0, meta: 0 };
+        if (!surface) return { index, label: '', pairs: {} };
         const probe = document.createElement('span');
         surface.appendChild(probe);
-        probe.style.color = 'var(--card-figure)';
-        const figure = parse(getComputedStyle(probe).color);
-        probe.style.color = 'var(--card-dim)';
-        const dim = parse(getComputedStyle(probe).color);
+        const read = (name) => { probe.style.color = 'var(--' + name + ')'; return parse(getComputedStyle(probe).color); };
+        const figure = read('card-figure');
+        const dim = read('card-dim');
+        const tile = read('card-tile');
+        const register = read('card-register');
+        const registerText = read('card-register-text');
+        const accentText = read('card-accent-text');
         probe.remove();
         const ground = parse(getComputedStyle(surface).backgroundColor);
         const ink = parse(getComputedStyle(surface).color);
-        const resolvedDim = dim && ground && dim.a < 1 ? composite(dim, ground) : dim;
         return {
           index,
-          figure: figure && ground ? contrast(figure, ground) : 0,
-          body: ink && ground ? contrast(ink, ground) : 0,
-          meta: resolvedDim && ground ? contrast(resolvedDim, ground) : 0,
+          label: (card.getAttribute('aria-label') || '').split(', card')[0],
+          pairs: {
+            'body / ground': ratio(ink, ground),
+            'meta / ground': ratio(dim, ground),
+            'figure / ground': ratio(figure, ground),
+            'body / tile': ratio(ink, tile),
+            'chip ink / figure': ratio(accentText, figure),
+            'stamp ink / register': ratio(registerText, register),
+          },
         };
       });
     })()`);
     assert(cards !== undefined && cards.length === 10, `expected 10 cards, saw ${cards?.length ?? 0}`);
+    // Every pair the card components actually paint, with the threshold it needs.
+    const minimums: Record<string, number> = {
+      'body / ground': 4.5,
+      'meta / ground': 4.5,
+      'figure / ground': 3,
+      'body / tile': 4.5,
+      'chip ink / figure': 4.5,
+      'stamp ink / register': 4.5,
+    };
     for (const card of cards) {
-      assert(card.figure >= 3, `card ${card.index} green figure contrast ${card.figure.toFixed(2)} < 3`);
-      assert(card.body >= 4.5, `card ${card.index} body contrast ${card.body.toFixed(2)} < 4.5`);
-      assert(card.meta >= 4.5, `card ${card.index} meta contrast ${card.meta.toFixed(2)} < 4.5`);
+      for (const [pair, minimum] of Object.entries(minimums)) {
+        const value = card.pairs[pair] ?? 0;
+        assert(value >= minimum, `${card.label} (card ${card.index}): ${pair} is ${value.toFixed(2)}, needs ${minimum}`);
+      }
     }
   }),
   check('reduced motion disables snap and preserves final numeral', async () => {

@@ -65,7 +65,7 @@ export function CardNumber({ value, active }: CardNumberProps) {
   return (
     <>
       <span
-        className="block whitespace-nowrap tabular-nums"
+        className="card-display-type relative z-[1] block whitespace-nowrap tabular-nums"
         data-count-value={formatted}
         style={{
           fontFamily: 'var(--font-geist), sans-serif',
@@ -74,6 +74,7 @@ export function CardNumber({ value, active }: CardNumberProps) {
           letterSpacing: '-0.05em',
           lineHeight: 0.82,
           fontVariantNumeric: 'tabular-nums',
+          color: 'var(--card-figure)',
         }}
         aria-hidden="true"
       >
