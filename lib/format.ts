@@ -11,3 +11,14 @@ export function formatCount(value: number): string {
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
   return rounded < 0 ? `-${grouped}` : grouped;
 }
+
+/**
+ * A formatted count with an agreeing noun.
+ *
+ * `formatCount` owns the digits; this owns the agreement. "1 days in a row"
+ * makes a story that claims precision look careless, and the singular has to
+ * follow the rounded value that is actually printed, not the raw one.
+ */
+export function pluralCount(value: number, singular: string, plural = `${singular}s`): string {
+  return `${formatCount(value)} ${Math.round(value) === 1 ? singular : plural}`;
+}

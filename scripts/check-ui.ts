@@ -225,7 +225,7 @@ const closedChecks: Check[] = [
 ];
 
 const kentChecks: Check[] = [
-  check('2025 fixture story and Spotify share content', async () => {
+  check('rolling fixture story and share card content', async () => {
     await goto('/w/github/kentcdodds');
     const data = await page?.evaluate<{ labels: string[]; shareText: string; href: string; download: string; surfaces: string[]; figures: string[] }>(`(() => { const cards=[...document.querySelectorAll('section[aria-label]')]; const share=cards[cards.length-1]; const link=share?.querySelector('a'); return {labels:cards.map(c=>c.getAttribute('aria-label')?.split(', card')[0]||''),shareText:share?.innerText||'',href:link?.getAttribute('href')||'',download:link?.getAttribute('download')||'',surfaces:cards.map(c=>{const el=c.querySelector('[data-card-surface]');return el?getComputedStyle(el).backgroundColor:''}),figures:cards.map(c=>{const el=c.querySelector('[data-card-surface]');if(!el)return '';const p=document.createElement('span');el.appendChild(p);p.style.color='var(--card-figure)';const color=getComputedStyle(p).color;p.remove();return color})}; })()`);
     assert(data?.labels.length === 10 && data.labels[9] === 'Share', JSON.stringify(data?.labels));
@@ -471,8 +471,8 @@ const desktopChecks: Check[] = [
 
 const sections: Section[] = [
   { name: 'Landing', checks: landingChecks },
-  { name: '2007 fixture', checks: closedChecks },
-  { name: '2025 fixture', checks: kentChecks },
+  { name: 'torvalds fixture', checks: closedChecks },
+  { name: 'rolling fixture', checks: kentChecks },
   { name: 'Desktop', checks: desktopChecks },
   { name: 'Share image and metadata', checks: [
     check('share image response and PNG dimensions', async () => {

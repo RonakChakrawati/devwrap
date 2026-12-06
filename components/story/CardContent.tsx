@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { formatCount } from '@/lib/format';
+import { formatCount, pluralCount } from '@/lib/format';
 import type { CardSpec, StoryView } from '@/lib/story-cards';
 import { CardNumber } from './CardNumber';
 import { RankLadder, WeekdayBars, WeekSplitBar } from './CardArt';
@@ -101,7 +101,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
             Your first contribution of the last 365 days.
           </p>
           <MetaRow>
-            <span>{formatCount(view.stats.activeDays)} active days · rolling year</span>
+            <span>{pluralCount(view.stats.activeDays, 'active day')} · last 365 days</span>
           </MetaRow>
         </div>
       );
@@ -129,10 +129,10 @@ export function CardContent({ spec, view, active }: CardContentProps) {
       <div>
         <Figure value={view.stats.longestStreak} active={active} />
         <p className="card-reveal card-reveal-2 mt-8 max-w-[32ch] text-[17px] leading-[1.4] story:mt-[calc(32*var(--card-unit))] story:text-[calc(17*var(--card-unit))]">
-          {formatCount(view.stats.longestStreak)} days in a row without breaking the chain.
+          {pluralCount(view.stats.longestStreak, 'day')} in a row without breaking the chain.
         </p>
         <MetaRow>
-          <span>of {formatCount(view.stats.activeDays)} active days</span>
+          <span>of {pluralCount(view.stats.activeDays, 'active day')}</span>
         </MetaRow>
       </div>
     );
@@ -159,7 +159,7 @@ export function CardContent({ spec, view, active }: CardContentProps) {
               </p>
               {others.length > 0 ? <RankLadder items={others} /> : null}
               <MetaRow>
-                <span>{others.length > 0 ? 'Ranked by commits in the year' : 'Only repo with commits'}</span>
+                <span>{others.length > 0 ? 'Ranked by commits, last 365 days' : 'Only repo with commits'}</span>
               </MetaRow>
             </div>
           </div>

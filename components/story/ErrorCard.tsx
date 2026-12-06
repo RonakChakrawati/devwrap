@@ -4,7 +4,6 @@ import type { WrapErrorCode } from '@/lib/providers/types';
 interface ErrorCardProps {
   code: WrapErrorCode;
   handle: string;
-  year: number;
 }
 
 const COPY: Record<WrapErrorCode, { title: string; line: string }> = {
@@ -14,7 +13,7 @@ const COPY: Record<WrapErrorCode, { title: string; line: string }> = {
   },
   INSUFFICIENT_DATA: {
     title: 'Nothing recorded',
-    line: 'GitHub counted no contributions for this account in this year, so there is nothing honest to draw.',
+    line: 'GitHub counted no contributions for this account in the last 365 days, so there is nothing honest to draw.',
   },
   RATE_LIMITED: {
     title: 'Rate limited',
@@ -31,14 +30,14 @@ const COPY: Record<WrapErrorCode, { title: string; line: string }> = {
 };
 
 /** The error state is a card too: same field, same type scale, one honest message. */
-export function ErrorCard({ code, handle, year }: ErrorCardProps) {
+export function ErrorCard({ code, handle }: ErrorCardProps) {
   const copy = COPY[code];
 
   return (
     <main className="flex h-[100dvh] flex-col justify-between px-6 pb-14 pt-24">
       <header className="font-mono-ui flex items-baseline justify-between text-[11px] uppercase tracking-[0.24em]">
         <span style={{ color: 'var(--text-negative)' }}>{code.replaceAll('_', ' ')}</span>
-        <span style={{ color: 'var(--text-dim)' }}>{year}</span>
+        <span style={{ color: 'var(--text-dim)' }}>last 365 days</span>
       </header>
 
       <div className="mx-auto w-full max-w-[1100px]">
@@ -47,7 +46,7 @@ export function ErrorCard({ code, handle, year }: ErrorCardProps) {
           {copy.title}
         </h1>
         <p className="mt-6 max-w-[34ch] text-[17px] leading-[1.35]" style={{ color: 'var(--text-dim)' }}>
-          @{handle} · {year}. {copy.line}
+          @{handle} · last 365 days. {copy.line}
         </p>
         <Link
           href="/"

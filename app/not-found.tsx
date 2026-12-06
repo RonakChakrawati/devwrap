@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
 /**
- * Reached by `notFound()`: an unknown handle, an out-of-range year, or a URL
- * that never matched a route. Keeps the card anatomy, returns a real 404.
+ * Reached by `notFound()`: an unknown handle or a URL that never matched a
+ * route. Keeps the card anatomy, returns a real 404.
  */
 export default function NotFound() {
   return (
@@ -21,8 +21,7 @@ export default function NotFound() {
           className="mt-6 max-w-[34ch] text-[17px] leading-[1.35]"
           style={{ color: 'var(--text-dim)' }}
         >
-          This address does not point to a profile we can read. Check the handle and the year, then
-          try again.
+          This address does not point to a profile we can read. Check the handle, then try again.
         </p>
         <Link
           href="/"

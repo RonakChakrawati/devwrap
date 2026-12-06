@@ -89,12 +89,8 @@ export default async function GitHubWrapPage({ params }: PageProps) {
   } catch (error) {
     if (error instanceof WrapError) {
       if (error.code === 'NOT_FOUND') notFound();
-      return <ErrorCard code={error.code} handle={target.login} year={viewYear(error)} />;
+      return <ErrorCard code={error.code} handle={target.login} />;
     }
     throw error;
   }
-}
-
-function viewYear(error: WrapError): number {
-  return new Date().getUTCFullYear();
 }

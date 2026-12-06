@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { contourPath } from '@/lib/contour';
-import { formatCount } from '@/lib/format';
+import { formatCount, pluralCount } from '@/lib/format';
 import { fetchGitHubWrap } from '@/lib/providers/github';
 import { pickArchetype } from '@/lib/archetypes';
 import { deriveStoryStats } from '@/lib/story';
@@ -158,6 +158,10 @@ check('share route holds no hex of its own', !/#[0-9a-f]{3,8}\b/i.test(shareRout
 check('formatCount groups thousands', formatCount(5047) === '5,047', formatCount(5047));
 check('formatCount keeps small values exact', formatCount(8) === '8' && formatCount(0) === '0', `${formatCount(8)} / ${formatCount(0)}`);
 check('formatCount is locale independent', formatCount(1234567) === '1,234,567', formatCount(1234567));
+check('pluralCount uses the singular for one', pluralCount(1, 'day') === '1 day', pluralCount(1, 'day'));
+check('pluralCount uses the plural for other counts', pluralCount(0, 'day') === '0 days' && pluralCount(2, 'day') === '2 days', `${pluralCount(0, 'day')} / ${pluralCount(2, 'day')}`);
+check('pluralCount agrees with the printed digits', pluralCount(1500, 'active day') === '1,500 active days', pluralCount(1500, 'active day'));
+check('pluralCount follows rounding', pluralCount(1.4, 'day') === '1 day', pluralCount(1.4, 'day'));
 
 async function expectError(handle: string, code: WrapErrorCode, label: string): Promise<void> {
   try {
