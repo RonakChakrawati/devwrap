@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { contourPath } from '@/lib/contour';
 import { formatCount } from '@/lib/format';
 import { fetchGitHubWrap } from '@/lib/providers/github';
@@ -7,6 +8,7 @@ import { buildCards } from '@/lib/story-cards';
 import { calendarArt } from '@/lib/calendar-grid';
 import { rankRows, shareRows, weekSegments, weekdayBars } from '@/lib/story-visuals';
 import { WrapError, type WrapErrorCode } from '@/lib/providers/types';
+import { cardThemes, posterPaletteFor, type PosterPalette } from '@/lib/theme';
 
 const failures: string[] = [];
 let checks = 0;
@@ -103,6 +105,54 @@ check('contour deterministic', deterministic === contourPath('kentcdodds', new D
 check('contour varies by card', deterministic !== contourPath('kentcdodds', new Date().getUTCFullYear(), 1), 'card 0 differs from card 1');
 check('contour varies by handle', deterministic !== contourPath('torvalds', new Date().getUTCFullYear(), 0), 'handle changes output');
 check('contour is well formed', deterministic.startsWith('M') && deterministic.endsWith('Z') && !deterministic.includes('NaN') && deterministic.length > 500, `${deterministic.length} bytes, ${deterministic.split('M').length - 1} rings`);
+
+// Colour system: the poster has no palette of its own. Satori has no DOM, so
+// the share image cannot be measured the way the cards are; instead this proves
+// the pairings from the same table, and proves the route cannot reintroduce its
+// own colours.
+
+const channel = (value: number): number => {
+  const x = value / 255;
+  return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4;
+};
+
+const luminance = (hex: string): number => {
+  const digits = hex.replace('#', '');
+  const parts = [0, 2, 4].map((offset) => Number.parseInt(digits.slice(offset, offset + 2), 16));
+  const [r, g, b] = parts;
+  return 0.2126 * channel(r ?? 0) + 0.7152 * channel(g ?? 0) + 0.0722 * channel(b ?? 0);
+};
+
+const contrast = (ink: string, ground: string): number => {
+  const a = luminance(ink);
+  const b = luminance(ground);
+  return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+};
+
+const posterPairs: Array<{ label: string; ink: keyof PosterPalette; ground: keyof PosterPalette; minimum: number }> = [
+  { label: 'body / ground', ink: 'text', ground: 'ground', minimum: 4.5 },
+  { label: 'meta / ground', ink: 'muted', ground: 'ground', minimum: 4.5 },
+  { label: 'figure / ground', ink: 'figure', ground: 'ground', minimum: 3 },
+  { label: 'body / tile', ink: 'text', ground: 'tile', minimum: 4.5 },
+  { label: 'meta / tile', ink: 'muted', ground: 'tile', minimum: 4.5 },
+  { label: 'stamp ink / stamp', ink: 'stampText', ground: 'stamp', minimum: 4.5 },
+];
+
+for (const handle of ['kentcdodds', 'torvalds', 'sindresorhus']) {
+  for (const cardIndex of [0, 1, 2, 3, 4]) {
+    const palette = posterPaletteFor(handle, new Date().getUTCFullYear(), cardIndex);
+    for (const pair of posterPairs) {
+      const value = contrast(palette[pair.ink], palette[pair.ground]);
+      check(`${handle} card ${cardIndex} poster ${pair.label}`, value >= pair.minimum, `${value.toFixed(2)}, needs ${pair.minimum}`);
+    }
+  }
+}
+
+const colourways = [0, 1, 2, 3, 4].map((cardIndex) => posterPaletteFor('kentcdodds', new Date().getUTCFullYear(), cardIndex));
+check('poster wears every colourway across a story', new Set(colourways.map((palette) => palette.ground)).size === cardThemes.length, `${new Set(colourways.map((palette) => palette.ground)).size} of ${cardThemes.length}`);
+
+const shareRouteSource = readFileSync(new URL('../app/api/share/github/[handle]/route.tsx', import.meta.url), 'utf8');
+check('share route holds no hex of its own', !/#[0-9a-f]{3,8}\b/i.test(shareRouteSource), `matches: ${shareRouteSource.match(/#[0-9a-f]{3,8}\b/gi)?.join(' ') ?? 'none'}`);
 
 // formatCount
 check('formatCount groups thousands', formatCount(5047) === '5,047', formatCount(5047));

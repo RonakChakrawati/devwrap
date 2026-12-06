@@ -32,3 +32,40 @@ export function cardThemeFor(handle: string, year: number, cardIndex: number): C
   const selected = cardThemes[(start + cardIndex) % cardThemes.length];
   return selected ?? cardThemes[0];
 }
+
+/**
+ * The share poster's roles, mapped from a card colourway.
+ *
+ * The poster is the same print as the share card it is saved from, so it has no
+ * palette of its own: every role below is a value this file already defines.
+ * Keeping the mapping here means the DOM-free data check can prove the poster's
+ * pairings without a browser, and no Satori consumer needs a hex of its own.
+ *
+ * The poster deliberately has no second accent ink for the tile panels.
+ * `accent` on `tile` is 2.8:1 on the coral colourway, so tile panels carry
+ * `text` and `muted`, which hold ≥ 4.5:1 on every tile.
+ */
+export interface PosterPalette {
+  ground: string;
+  text: string;
+  muted: string;
+  figure: string;
+  figureText: string;
+  tile: string;
+  stamp: string;
+  stampText: string;
+}
+
+export function posterPaletteFor(handle: string, year: number, cardIndex: number): PosterPalette {
+  const theme = cardThemeFor(handle, year, cardIndex);
+  return {
+    ground: theme.surface,
+    text: theme.text,
+    muted: theme.muted,
+    figure: theme.accent,
+    figureText: theme.accentText,
+    tile: theme.tile,
+    stamp: theme.register,
+    stampText: theme.registerText,
+  };
+}
