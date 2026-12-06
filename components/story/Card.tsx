@@ -96,8 +96,13 @@ export function Card({ spec, index, year, handle, avatarUrl, active, children }:
             )}
           </header>
 
+          {/* The desktop inset above the content plate is 4.5% of the card, not
+              7%: the rhythm plate is the densest thing in the story, and at
+              564px (a 660px-tall laptop window) a 7% inset put its bottom
+              border 4px past the column and under the calendar band. The plate
+              must fit the column at every size the gate probes. */}
           <div
-            className={`flex min-h-0 flex-1 flex-col overflow-y-auto pt-[12dvh] story:pt-[calc(var(--story-height)*0.07)] ${
+            className={`flex min-h-0 flex-1 flex-col overflow-y-auto pt-[12dvh] story:pt-[calc(var(--story-height)*0.045)] ${
               spec.layout === 'monument' ? 'justify-end story:justify-center' : 'justify-end story:justify-start'
             } ${hasBand ? 'pb-6 story:pb-[calc(24*var(--card-unit))]' : ''}`}
           >

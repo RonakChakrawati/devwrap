@@ -181,6 +181,32 @@ async function waitForLocation(path: string): Promise<void> {
   throw new Error(`Expected location ${path}`);
 }
 
+/**
+ * Waits until finite animations have finished.
+ *
+ * Cards reveal with a CSS transform, so measuring a rect 120ms after load
+ * records the content mid-rise and reports a collision the settled layout does
+ * not have. Infinite animations are ignored: they never finish by design.
+ */
+async function waitForMotionSettled(timeoutMs = 4000): Promise<void> {
+  if (!page) throw new Error('Chrome is not initialized');
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
+    const running = await page.evaluate<number>(`(() => {
+      let running = 0;
+      for (const animation of document.getAnimations()) {
+        const timing = animation.effect && animation.effect.getComputedTiming ? animation.effect.getComputedTiming() : null;
+        if (!timing || timing.endTime === Infinity || timing.endTime === undefined) continue;
+        if (animation.playState === 'running') running += 1;
+      }
+      return running;
+    })()`);
+    if (running === 0) return;
+    await new Promise((resolve) => setTimeout(resolve, 60));
+  }
+  throw new Error('Animations did not settle');
+}
+
 /** The single card the story considers active, or -1 before hydration settles. */
 async function activeIndex(): Promise<number> {
   if (!page) throw new Error('Chrome is not initialized');
@@ -352,7 +378,7 @@ const desktopChecks: Check[] = [
       await goto('/w/github/kentcdodds');
       const found = await page?.evaluate<boolean>(`(() => { const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions')); if(!card) return false; card.scrollIntoView({block:'start'}); return true; })()`);
       assert(found === true, 'Total contributions card not found at 1440');
-      await new Promise((resolve) => setTimeout(resolve, 250));
+      await waitForMotionSettled();
       const data = await page?.evaluate<{ surfaceWidth: number; surfaceHeight: number; surfaceOffset: number; verticalGap: number; heightError: number; headerGap: number; shellOffset: number; fontSize: number; bandGap: number | null; meterOffset: number | null; meterWidthDiff: number | null; meterGap: number | null; meterBackground: string | null; scrollWidth: number; inner: number } | null>(`(() => {
         const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions'));
         if(!card) return null;
@@ -415,53 +441,72 @@ const desktopChecks: Check[] = [
       await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
     }
   }),
-  check('1366x660 laptop: no card content reaches the header or the calendar band', async () => {
-    // The card shrinks with viewport height, so a short laptop window is where a
-    // fixed-pixel interior used to overrun the header and the band. Every card is
-    // probed here: the densest one (rhythm) collides first, but nothing may touch
-    // either edge at any size.
-    await page?.send('Emulation.setDeviceMetricsOverride', { width: 1366, height: 660, deviceScaleFactor: 1, mobile: false });
+  check('short windows: no card content reaches the header or the calendar band', async () => {
+    // The card shrinks with viewport height, so a short window is where a
+    // fixed-pixel interior overruns the header and the calendar band. Both
+    // profiles are probed because they carry different content: kentcdodds has
+    // short repo names and a big total, torvalds has neither. Every card of
+    // each story is measured at every size, so the densest card cannot slip
+    // through on a handle the gate happens not to open.
+    const viewports = [
+      { width: 1366, height: 660, label: '1366x660 laptop' },
+      { width: 900, height: 600, label: '900x600 narrow' },
+      { width: 700, height: 500, label: '700x500 split' },
+    ];
+    const handles = ['kentcdodds', 'torvalds'];
     try {
-      await goto('/w/github/kentcdodds');
-      const rows = await page?.evaluate<Array<{ label: string; width: number; height: number; headerClearance: number; bandClearance: number; hasBand: boolean; overflow: number }> | null>(`(() => {
-        const cards=[...document.querySelectorAll('section[aria-label]')];
-        if(cards.length===0) return null;
-        const rows=[];
-        for(const card of cards){
-          const surface=card.querySelector('[data-card-surface]');
-          const header=card.querySelector('header');
-          if(!surface||!header) return null;
-          const area=header.nextElementSibling;
-          const content=area?area.firstElementChild:null;
-          if(!content) return null;
-          const sr=surface.getBoundingClientRect();
-          const hr=header.getBoundingClientRect();
-          const cr=content.getBoundingClientRect();
-          const band=card.querySelector('aside');
-          const hasBand = !!band;
-          const bandTop=band?band.getBoundingClientRect().top:sr.bottom;
-          rows.push({
-            label:(card.getAttribute('aria-label')||'').split(', card')[0],
-            width:Math.round(sr.width),
-            height:Math.round(sr.height),
-            headerClearance:Math.round(cr.top-hr.bottom),
-            bandClearance:Math.round(bandTop-cr.bottom),
-            hasBand,
-            overflow:document.documentElement.scrollWidth-innerWidth,
-          });
+      for (const viewport of viewports) {
+        await page?.send('Emulation.setDeviceMetricsOverride', { width: viewport.width, height: viewport.height, deviceScaleFactor: 1, mobile: false });
+        for (const handle of handles) {
+          await goto(`/w/github/${handle}`);
+          await waitForMotionSettled();
+          const rows = await page?.evaluate<Array<{ label: string; width: number; height: number; headerClearance: number; bandClearance: number; plateOverflow: number; hasBand: boolean; overflow: number }> | null>(`(() => {
+            const cards=[...document.querySelectorAll('section[aria-label]')];
+            if(cards.length===0) return null;
+            const rows=[];
+            for(const card of cards){
+              const surface=card.querySelector('[data-card-surface]');
+              const header=card.querySelector('header');
+              if(!surface||!header) return null;
+              const area=header.nextElementSibling;
+              const content=area?area.firstElementChild:null;
+              if(!area||!content) return null;
+              const sr=surface.getBoundingClientRect();
+              const hr=header.getBoundingClientRect();
+              const cr=content.getBoundingClientRect();
+              const ar=area.getBoundingClientRect();
+              const band=card.querySelector('aside');
+              const hasBand = !!band;
+              const bandTop=band?band.getBoundingClientRect().top:sr.bottom;
+              rows.push({
+                label:(card.getAttribute('aria-label')||'').split(', card')[0],
+                width:Math.round(sr.width),
+                height:Math.round(sr.height),
+                headerClearance:Math.round(cr.top-hr.bottom),
+                bandClearance:Math.round(bandTop-cr.bottom),
+                // The column scrolls, so a plate taller than it is silently
+                // clipped: its bottom border disappears behind the band.
+                plateOverflow:Math.round(cr.bottom-ar.bottom),
+                hasBand,
+                overflow:document.documentElement.scrollWidth-innerWidth,
+              });
+            }
+            return rows;
+          })()`);
+          const where = `${handle} @ ${viewport.label}`;
+          assert(Array.isArray(rows) && rows.length === 10, `${where}: probed ${rows?.length ?? 0} cards, expected 10`);
+          const expectedHeight = Math.min(viewport.height - 96, 640);
+          for (const row of rows) {
+            assert(row.headerClearance >= 2, `${where} ${row.label}: content sits ${row.headerClearance}px from the header`);
+            if (row.hasBand) {
+              assert(row.bandClearance >= 2, `${where} ${row.label}: calendar band sits ${row.bandClearance}px from content`);
+            }
+            assert(row.plateOverflow <= 1, `${where} ${row.label}: content plate is ${row.plateOverflow}px taller than its column, so its bottom edge is clipped`);
+            assert(Math.abs(row.height - expectedHeight) <= 2, `${where} ${row.label}: card is ${row.height}px tall, expected ${expectedHeight}`);
+            assert(Math.abs(row.width / row.height - 0.5625) <= 0.01, `${where} ${row.label}: card ${row.width}x${row.height} is not 9:16`);
+            assert(row.overflow <= 0, `${where} ${row.label}: horizontal overflow ${row.overflow}px`);
+          }
         }
-        return rows;
-      })()`);
-      assert(Array.isArray(rows) && rows.length === 10, `probed ${rows?.length ?? 0} cards, expected 10`);
-      const expectedHeight = Math.min(660 - 96, 640);
-      for (const row of rows) {
-        assert(row.headerClearance >= 2, `${row.label}: content sits ${row.headerClearance}px from the header on a 660px-tall window`);
-        if (row.hasBand) {
-          assert(row.bandClearance >= 2, `${row.label}: calendar band sits ${row.bandClearance}px from content on a 660px-tall window`);
-        }
-        assert(Math.abs(row.height - expectedHeight) <= 2, `${row.label}: card is ${row.height}px tall, expected ${expectedHeight}`);
-        assert(Math.abs(row.width / row.height - 0.5625) <= 0.01, `${row.label}: card ${row.width}x${row.height} is not 9:16`);
-        assert(row.overflow <= 0, `${row.label}: horizontal overflow ${row.overflow}px`);
       }
     } finally {
       await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
