@@ -527,11 +527,35 @@ const sections: Section[] = [
   { name: 'Desktop', checks: desktopChecks },
   { name: 'Share image and metadata', checks: [
     check('share image response and PNG dimensions', async () => {
-      const response = await fetch(new URL('/api/share/github/kentcdodds', baseUrl));
+      const url = new URL('/api/share/github/kentcdodds', baseUrl);
+      const response = await fetch(url);
       const bytes = new Uint8Array(await response.arrayBuffer());
       const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
       const disposition = response.headers.get('content-disposition') ?? '';
-      assert(response.status === 200 && response.headers.get('content-type')?.includes('image/png') && response.headers.get('cache-control')?.includes('s-maxage=86400') && disposition.includes('devwrap-kentcdodds-rolling.png') && bytes.length >= 24 && view.getUint32(16) === 1080 && view.getUint32(20) === 1350, `status=${response.status}, size=${bytes.length}, disposition=${disposition}`);
+      const cacheControl = response.headers.get('cache-control') ?? '';
+      // Vercel consumes `s-maxage` for its own CDN and hands clients
+      // `public, max-age=0`; a dev server echoes what the route declared. Both
+      // are correct, but a response no shared cache may store is not.
+      const onVercel = response.headers.has('x-vercel-cache');
+      const cacheable = cacheControl.includes('s-maxage=86400')
+        || (onVercel && cacheControl.includes('public') && !cacheControl.includes('no-store'));
+      assert(
+        response.status === 200
+          && response.headers.get('content-type')?.includes('image/png')
+          && cacheable
+          && disposition.includes('devwrap-kentcdodds-rolling.png')
+          && bytes.length >= 24
+          && view.getUint32(16) === 1080
+          && view.getUint32(20) === 1350,
+        `status=${response.status}, size=${bytes.length}, cache=${cacheControl}, disposition=${disposition}`,
+      );
+      if (onVercel) {
+        // The header only claims a shared cache is allowed; this proves one is
+        // actually reusing the render instead of re-invoking Satori.
+        const again = await fetch(url);
+        const state = again.headers.get('x-vercel-cache');
+        assert(state === 'HIT' || state === 'STALE', `share poster is not reused by the CDN: x-vercel-cache=${state}`);
+      }
     }),
     check('share image error status matrix', async () => {
       const cases = [
