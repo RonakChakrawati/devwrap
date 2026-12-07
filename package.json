@@ -2,6 +2,10 @@
   "name": "devwrap",
   "private": true,
   "type": "module",
+  "packageManager": "pnpm@10.33.0",
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
@@ -25,11 +29,9 @@
   },
   "dependencies": {
     "@upstash/redis": "^1.41.1",
-    "clsx": "^2.1.1",
     "next": "^15.5.29",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   }
 }

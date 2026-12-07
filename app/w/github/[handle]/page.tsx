@@ -8,6 +8,7 @@ import { formatCount } from '@/lib/format';
 import { fetchGitHubWrap } from '@/lib/providers/github';
 import { WrapError } from '@/lib/providers/types';
 import { buildStoryView } from '@/lib/story-cards';
+import { siteOrigin } from '@/lib/site';
 
 const HANDLE_PATTERN = /^[a-zA-Z0-9-]{1,39}$/;
 
@@ -49,10 +50,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const requestHeaders = await headers();
     const host = requestHeaders.get('x-forwarded-host') ?? requestHeaders.get('host');
     const forwardedProto = requestHeaders.get('x-forwarded-proto')?.split(',')[0]?.trim();
-    const configuredOrigin = process.env.NEXT_PUBLIC_SITE_URL?.replace(/\/$/, '');
-    const origin = host
-      ? `${forwardedProto ?? 'http'}://${host}`
-      : configuredOrigin ?? 'http://localhost:3000';
+    const origin = host ? `${forwardedProto ?? 'http'}://${host}` : siteOrigin();
     const image = new URL(`/api/share/github/${view.handle}`, origin).toString();
 
     return {
