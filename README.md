@@ -6,8 +6,8 @@ you can save. The difference is that every visual is generated from the data —
 plots, weekday bars, calendar bands — and every number is either fetched, derived by a
 formula you can read, or absent.
 
-GitHub is live. LeetCode has a verified data spike (`SPIKE.md`) but no UI yet. Mix is not
-started.
+GitHub is live at **[devwrap-three.vercel.app](https://devwrap-three.vercel.app)**. LeetCode has a
+verified data spike (`SPIKE.md`) but no UI yet. Mix is not started.
 
 ## Honesty contract
 
@@ -57,6 +57,23 @@ Requires Chromium for the UI gate:
 ```bash
 CHROME_PATH="/path/to/chrome" pnpm check:ui
 ```
+
+## Deploy
+
+Vercel, connected to `RonakChakrawati/devwrap`; every push to `main` is a production
+deployment, other branches get previews.
+
+| Variable | Required | Notes |
+|---|---|---|
+| `GITHUB_TOKEN` | yes | No-scope PAT. Without it the API returns 503 rather than inventing data. |
+| `NEXT_PUBLIC_SITE_URL` | production | Absolute origin for `og:image`. The layout is static, so this is baked in at **build** time — set it before the first production build. Previews fall back to `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL`. |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | recommended | Upstash Redis via the Vercel Marketplace. Without it the cache is per-instance, so each cold function refetches GitHub. |
+
+The build needs no secrets: both APIs and the story page are `force-dynamic`, so nothing
+fetches at build time. `pnpm build` is verified with `.env.local` absent.
+
+The share poster is CDN-cached for a day (`x-vercel-cache: HIT` on the second request);
+the story page is deliberately `no-store`, because the rolling window moves every day.
 
 ## How it is put together
 
