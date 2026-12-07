@@ -379,7 +379,7 @@ const desktopChecks: Check[] = [
       const found = await page?.evaluate<boolean>(`(() => { const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions')); if(!card) return false; card.scrollIntoView({block:'start'}); return true; })()`);
       assert(found === true, 'Total contributions card not found at 1440');
       await waitForMotionSettled();
-      const data = await page?.evaluate<{ surfaceWidth: number; surfaceHeight: number; surfaceOffset: number; verticalGap: number; heightError: number; headerGap: number; shellOffset: number; fontSize: number; bandGap: number | null; meterOffset: number | null; meterWidthDiff: number | null; meterGap: number | null; meterBackground: string | null; scrollWidth: number; inner: number } | null>(`(() => {
+      const data = await page?.evaluate<{ surfaceWidth: number; surfaceHeight: number; surfaceOffset: number; verticalGap: number; heightError: number; headerGap: number; shellOffset: number; fontSize: number; bandGap: number | null; meterOffset: number | null; meterWidthDiff: number | null; meterGap: number | null; meterBackground: string | null; meterSegments: string[]; meterInk: string; scrollWidth: number; inner: number } | null>(`(() => {
         const card=[...document.querySelectorAll('section[aria-label]')].find((c)=>(c.getAttribute('aria-label')||'').startsWith('Total contributions'));
         if(!card) return null;
         const surface=card.querySelector('[data-card-surface]');
@@ -412,6 +412,8 @@ const desktopChecks: Check[] = [
           meterWidthDiff:mr?Math.abs(mr.width-r.width):null,
           meterGap:mr?Math.round(r.top-(mr.top+mr.height)):null,
           meterBackground:meter?getComputedStyle(meter).backgroundColor:null,
+          meterSegments:[...document.querySelectorAll('[data-progress-segment]')].map((el)=>getComputedStyle(el).backgroundColor),
+          meterInk:(() => { const probe=document.createElement('span'); probe.style.backgroundColor='var(--meter)'; document.body.appendChild(probe); const color=getComputedStyle(probe).backgroundColor; probe.remove(); return color; })(),
           scrollWidth:document.documentElement.scrollWidth,
           inner:innerWidth,
         };
@@ -436,6 +438,10 @@ const desktopChecks: Check[] = [
       assert(data.meterWidthDiff !== null && data.meterWidthDiff <= 1, `progress meter ${data.meterWidthDiff?.toFixed(1) ?? 'n/a'}px off the card width`);
       assert(data.meterGap !== null && data.meterGap >= 10 && data.meterGap <= 20, `progress meter sits ${data.meterGap ?? 'n/a'}px above the card`);
       assert(data.meterBackground === 'rgba(0, 0, 0, 0)', `progress meter has a plate on the field: ${data.meterBackground ?? 'n/a'}`);
+      // The meter is printed in the story's own registration ink. It must resolve
+      // from `--meter` and never be the borrowed brand green this project removed.
+      assert(data.meterSegments.includes(data.meterInk), `no progress segment is painted with --meter (${data.meterInk})`);
+      assert(!data.meterSegments.includes('rgb(30, 215, 96)'), 'progress meter is painted in the Spotify brand green');
       assert(data.scrollWidth <= data.inner, `horizontal overflow ${data.scrollWidth} > ${data.inner}`);
     } finally {
       await page?.send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

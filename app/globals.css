@@ -10,12 +10,12 @@
 :root {
   color-scheme: dark;
   --field:#121212;
-  --field-2:#181818;
-  --field-3:#1F1F1F;
-  --contour:#B3B3B3;
   --text:#FFFFFF;
   --text-dim:#B3B3B3;
-  --spotify-green:#1ED760;
+  /* The meter is printed in the registration ink the cards use for their stamp:
+     a signal colour that belongs to this system rather than a borrowed brand
+     green. */
+  --meter:#C9FF00;
   --text-negative:#F3727F;
   --landing-ink:#080808;
   --landing-paper:#F5F1E8;
@@ -70,21 +70,9 @@ body {
   font-family:var(--font-geist), sans-serif;
 }
 
-::selection { color:var(--field); background:var(--spotify-green); }
-:focus-visible { outline:2px solid var(--spotify-green); outline-offset:3px; }
+::selection { color:var(--field); background:var(--meter); }
+:focus-visible { outline:2px solid var(--meter); outline-offset:3px; }
 
-.spotify-input {
-  border:0;
-  border-radius:9999px;
-  background:var(--field-3);
-  box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--text) 18%, transparent);
-  caret-color:var(--spotify-green);
-}
-.spotify-input:focus-visible {
-  outline:0;
-  box-shadow:inset 0 0 0 1px var(--spotify-green);
-}
-.spotify-pill { border-radius:9999px; }
 .landing-page ::selection {
   color:var(--landing-ink);
   background:var(--landing-aqua);
@@ -92,12 +80,6 @@ body {
 .landing-page input { caret-color:var(--landing-magenta); }
 .landing-page header a:focus-visible,
 .landing-page footer a:focus-visible { outline-color:var(--landing-aqua); }
-.story-wallpaper {
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  background-color:var(--story-void);
-}
 .card-display-type {
   text-shadow:0.035em 0.035em 0 var(--card-register);
 }

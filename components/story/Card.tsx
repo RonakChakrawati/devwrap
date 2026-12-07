@@ -51,7 +51,6 @@ export function Card({ spec, index, year, handle, avatarUrl, active, children }:
       className="relative flex h-[100dvh] w-full snap-start items-center justify-center"
       style={{ backgroundColor: 'var(--story-void)' }}
     >
-      <div className="story-wallpaper" aria-hidden="true" />
       {/* The surface owns the colour. On a phone it is the viewport; on a laptop
           it is a bounded portrait card floating on the field, so the desktop
           composition is card-sized instead of a phone layout stretched wide.

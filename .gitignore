@@ -2,6 +2,9 @@ node_modules/
 .next/
 .env
 .env.*
+!.env.example
+# Local editor/tooling config, not part of the app.
+.mcp.json
 .pnpm-store/
 spike/output/
 spike/*.out
